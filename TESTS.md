@@ -50,3 +50,9 @@
 12 accumulation helper simulations passed; inline JS and outdoor module syntax checked. No real device sunlight/HDR benchmark.
 
 Four additional simulated capture integration checks passed: partial capture starts, six clean cells retained, nine clean cells freeze for confirmation, previously confirmed face preserved. No actual camera exposure or browser UI testing.
+
+## V3.0 synthetic AI validation
+
+160 synthetic training images, 2,149 proposal samples (1,080 positive, 1,069 negative). Separate 48 synthetic validation images: proposal TP 311, TN 245, FP 74, FN 13; 26/36 Rubik images localized correctly, 0/12 non-Rubik images returned a grid. Mean center localization error among successful detections 0.01525 sticker widths. Synthetic validation only.
+
+Nine integration checks passed using a synthetic held-out face and simulated DOM/canvas: detection, nine RGB samples, negative image, initial detection does not enable capture, three detections enable capture, loss clears geometry and sample time, brief loss pauses, prolonged loss cancels, manual fallback clears AI state. No real browser or camera testing.

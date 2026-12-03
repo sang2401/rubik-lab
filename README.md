@@ -1,4 +1,4 @@
-# RUBIK LAB V2.5 — Smart Outdoor
+# RUBIK LAB V3.0 — Hybrid AI (thử nghiệm)
 
 Phiên bản nâng cấp từ RUBIK LAB gốc, chạy hoàn toàn trên trình duyệt. Giữ phần quét 6 mặt, lấy mẫu nhiều khung hình, cân bằng trắng, hiệu chỉnh phơi sáng, phân bổ Hungarian và kiểm tra cấu trúc vật lý.
 
@@ -81,3 +81,7 @@ Tại thư mục gói, chạy `python -m http.server 8000` và mở `http://loca
 ## V2.5 — Smart Outdoor
 
 Tích lũy mẫu từng ô (12–16 mẫu/ô), yêu cầu ít nhất năm ô trùng gồm tâm, chặn ghép khi đổi hướng rõ rệt; thời hạn 22 giây. Giữ đúng mặt Rubik và vị trí ô. Nút chụp đổi thành Hủy chụp khi đang lấy mẫu. Phơi sáng nhiều mức chỉ khi camera xác nhận điều khiển, tối đa ba mức bổ sung; trả phơi sáng sau xác nhận/hủy. Không phục hồi pixel cháy trắng; chọn vùng và mức phơi sáng có mẫu sạch. Cải thiện so màu theo độ sáng chuẩn hóa và sáu tâm; chỉ đề xuất hiệu chỉnh hợp lệ, không tự ghi đè màu đã xác nhận. Chưa kiểm tra nắng thật; đối chiếu ô dựa trên màu, không phải theo dõi hình học tự động, không thể phát hiện mọi chuyển động của mặt đối xứng.
+
+## V3.0 — Hybrid AI beta
+
+Tự phát hiện một mặt 3×3 khi thấy đủ 9 vùng sticker. Bộ phân loại logistic regression 7 đặc trưng được huấn luyện từ 160 ảnh tổng hợp (2.149 vùng đề xuất), không phải CNN/YOLO. `grid-model.js` chứa trọng số; `tests/grid-model.cjs` tái lập huấn luyện và kiểm thử. Hình học kiểm tra đủ 9 tâm, ước lượng phép biến đổi phối cảnh; 81 vùng lấy mẫu được ánh xạ về ảnh camera gốc cùng khung. Chỉ chụp khi lưới ổn định qua ít nhất 3 lần tìm; mất lưới thì tạm dừng, không ghép bằng tọa độ cũ. Tắt Tự tìm 9 ô để dùng lưới cố định và Smart Outdoor V2.5. Mô hình không gửi ảnh lên máy chủ; chưa có ảnh Rubik thật được gắn nhãn, chưa kiểm thử ngoài nắng hoặc FPS điện thoại. Không có bảo đảm nhận diện mọi Rubik, đặc biệt ô bóng lóa, sticker liền nhau và góc nghiêng lớn.
