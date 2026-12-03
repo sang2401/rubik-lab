@@ -1,4 +1,10 @@
-# RUBIK LAB V3.2.4 — Hybrid AI (thử nghiệm)
+# RUBIK LAB V3.2.5 — Hybrid AI
+
+## V3.2.5 — Giao diện quét gọn
+
+- Nút Chụp / Xác nhận / Chụp lại ngay dưới camera. Chỉ một dòng trạng thái hữu ích; chẩn đoán YOLO, FPS và cảnh báo kỹ thuật ở Cài đặt camera. Giữ kiểm tra an toàn và toàn bộ Worker V3.2.4.
+- Ô tâm cố định: không hiện dấu hỏi khi xác minh đúng màu và ảnh đủ tốt, không cho đổi tâm. Các cảnh báo thực tế vẫn được giữ.
+- Mở trang với lưới trống và sáu tâm. Tiến trình cũ chỉ khôi phục khi bấm Tiếp tục; dữ liệu mới thay tiến trình cũ khi có ô được lưu. Thử mẫu không tự lưu và không tiếp tục khi chuyển về Quét camera.
 
 ## V3.2.4 — Ưu tiên lưới YOLO qua nhiều khung hình
 

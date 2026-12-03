@@ -88,3 +88,8 @@ Actual pinned model metadata was inspected (7 classes, `[1,11,8400]`). `node tes
 
 - Kiểm tra cú pháp JS và chạy lại YOLO contract, diagnostic, Multi-Face và YOLO song song. `node tests/yolo-hold.cjs`: 23 kiểm tra đạt trên ảnh tổng hợp, bao gồm duy trì 5 khung hình, ổn định ít nhất 3 khung, dịch chuyển nhỏ, đổi sticker, hết hạn, reset, đổi mặt, tắt model và từ chối kết quả không khớp.
 - Chưa kiểm thử camera iPhone thật hoặc ONNX thật. Giữ chặn ảnh nhòe, sai mặt và xác nhận màu.
+
+
+## V3.2.5 — Giao diện quét gọn
+
+- Kiểm tra cú pháp script và 25 kiểm tra cấu trúc/logic: thứ tự nút, ID duy nhất, chẩn đoán thu gọn, xác minh tâm độc lập, trạng thái khởi động, không lưu mẫu. Chưa thử giao diện hoặc camera trên iPhone thật.
