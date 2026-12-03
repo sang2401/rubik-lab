@@ -71,3 +71,90 @@
 #smartState[data-state=careful]{background:#fff0cf;color:#93600c}
 #smartState[data-state=blocked]{background:#ffe5e7;color:#a5353b}
 @media(max-width:650px),(max-width:1100px) and (orientation:landscape) and (pointer:coarse){.camera-fps{font-size:12px}.smart-heading{font-size:13px}#smartState{font-size:11px}}
+
+/* V2.4 — mobile-first workflow, visible primary actions, optional technical controls. */
+:root{--friendly-blue:#176fc9;--friendly-ink:#193653}
+html,body{height:auto;min-height:100%;overflow:visible}
+.card{height:auto;max-height:none;overflow:visible;will-change:auto;max-width:1260px;padding:20px}
+.main{height:auto;min-height:0;grid-template-columns:minmax(300px,345px) minmax(0,1fr);grid-template-rows:auto auto;align-items:start;gap:18px}
+.left,.center,.right{height:auto;min-height:0;max-height:none;overflow:visible;overscroll-behavior:auto}
+.left,.right,.center{background:#fff;border:1px solid #e3eaf3;border-radius:16px;box-shadow:0 6px 22px #25476d0c;padding:16px}
+.center{justify-content:flex-start;gap:12px;--tile:clamp(26px,3.25vw,42px)}
+.left{gap:10px}.brandline{margin-bottom:4px}.brandtitle{font-size:16px;letter-spacing:.055em}.brandmark{width:32px;height:32px}.brandtag{font-size:11px}
+.tabs{padding:4px;gap:4px}.tab{min-height:42px;font-size:13px}
+.btn,#camTool .btn{min-height:42px;font-size:13px;padding:10px 8px;border-radius:9px;box-shadow:none}
+.btn.secondary-btn{background:#f1f6fc;color:#294d72;border:1px solid #d9e6f2}
+.btn.reset-action{color:#b33e47}
+.btn.primary-action{min-height:48px;font-size:15px}
+#camTool{padding:0;border:0;background:transparent;gap:8px}
+.friendly-step{display:grid;gap:6px;padding:10px;background:#f4f8fd;border-radius:10px;border:1px solid #e0eaf5}
+.friendly-step-top,.friendly-step-sub{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.friendly-step-top{font-size:13px;color:var(--friendly-ink)}
+.friendly-face{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700}
+#faceDot{display:inline-block;width:12px;height:12px;flex-shrink:0;border:1px solid #8793a5;border-radius:3px;background:#1888e9}
+.scan-progress{height:6px;border-radius:20px;background:#dfe8f2;overflow:hidden}
+#scanProgressBar{height:100%;background:#1979d6;border-radius:20px;transition:width .2s}
+.friendly-step-sub{font-size:11px;color:#526d88}
+#smartState{font-size:10px;white-space:normal;text-align:right}
+.chips{gap:4px}.chip{position:relative;min-height:34px;font-size:12px;border-bottom:3px solid var(--face-color,#8096ac);padding:5px 0}
+.chip.cur{box-shadow:0 0 0 2px #1979d6 inset;border-bottom:3px solid var(--face-color)}
+.chip.done::after{content:'✓';font-size:9px;position:absolute;right:2px;top:1px;color:#126342}
+#cameraView{height:clamp(155px,25vh,220px);max-width:100%}
+.camera-actions{display:flex;gap:6px}.camera-actions .btn{flex:1;min-width:0}
+.scan-check{display:flex;align-items:center;gap:10px;padding:8px 9px;background:#f6f8fc;border:1px solid #e5edf5;border-radius:9px}
+.scan-check .mini{grid-template-columns:repeat(3,26px);grid-template-rows:repeat(3,26px);gap:3px}.scan-check .mini div{width:26px;height:26px}
+.scan-check .hint{font-size:12px}.scan-check .hint b{color:#1b476c}
+#camQuality,#camMsg{font-size:12px;line-height:1.4;padding:7px 9px}
+.camera-warning{font-size:12px;line-height:1.4}
+.auto-capture{padding:4px 1px;font-size:12px;min-height:32px;margin:0}.auto-capture input{width:18px;height:18px}
+.friendly-settings{width:100%;border:1px solid #dfe8f2;border-radius:9px;background:#f9fbfd;color:#395b7e}
+.friendly-settings summary{cursor:pointer;padding:11px 12px;font-size:12px;font-weight:750}
+.settings-body{display:grid;gap:8px;padding:0 10px 10px}
+.settings-body .sl{font-size:12px}.settings-body .sl label{font-size:12px}.settings-body select{min-height:40px}
+.settings-body .ae-panel{margin:0}
+.friendly-footer{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.review-head{display:flex;align-items:center;gap:8px;width:100%}
+.review-head #paintStatus{flex:1;text-align:left;font-size:12px;background:#f4f8fd;border:0;padding:8px 10px}
+.review-head .btn{width:auto;flex-shrink:0;font-size:12px;min-height:36px}
+#paintTool{width:100%;max-width:490px;padding:12px}#paintTool .pc{width:37px;height:37px}.cnt{font-size:11px}
+#vbox,.legend{width:100%;max-height:none;overflow:visible;font-size:12px}
+.net{max-width:100%;gap:8px}.center .board-top{width:100%}
+.v2-switch button{min-height:36px;font-size:12px}
+.v2-view{width:100%;max-width:100%}
+.solve-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;font-size:16px}
+#solveReadyText{font-size:12px;color:#526d88;font-weight:500}
+.friendly-solver{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.friendly-solver .btn{display:grid;justify-items:center;align-content:center;gap:3px;min-height:68px;width:100%;min-width:0;font-size:15px}
+.friendly-solver small{font-size:11px;font-weight:500;opacity:.95}
+.right .eng{margin:9px 0 0;font-size:12px;padding:8px}.right #retryEngine{margin-top:6px}
+.right .result{max-height:none;min-height:42px;overflow:visible;font-size:13px}
+.right .friendly-settings{margin-top:12px}.solver-input-wrap input{font-size:16px;min-height:44px}
+@media(max-width:900px),(max-width:1100px) and (pointer:coarse){
+ .card{padding:10px 10px 24px}
+ .main{display:flex;flex-direction:column;gap:12px}
+ .left,.center,.right{width:100%;padding:13px;overflow:visible}
+ .left{gap:9px}.center{min-height:0;align-items:center;--tile:clamp(13px,calc((100vw - 146px)/12),28px)}
+ .net{gap:5px;filter:none}.net .fbox{padding:4px}.net .grid{gap:2px}.net .ftitle{margin-bottom:4px;font-size:11px}
+ .center:has(#paintTool:not([hidden])) .net{grid-template-columns:repeat(2,max-content);grid-template-rows:repeat(3,max-content);gap:10px;--tile:clamp(30px,calc((100vw - 100px)/6),48px)}
+ .center:has(#paintTool:not([hidden])) .net .fbox{grid-column:auto;grid-row:auto;padding:5px}
+ .center:has(#paintTool:not([hidden])) .net .cell{min-height:30px}
+ .tab,.btn,#camTool .btn{min-height:44px}
+ #cameraView{height:clamp(150px,34dvh,245px);max-width:440px}
+ #camTool .primary-action{min-height:50px}
+ .chip{min-height:36px}.scan-check .mini{grid-template-columns:repeat(3,30px);grid-template-rows:repeat(3,30px)}.scan-check .mini div{width:30px;height:30px}
+ .scan-check .hint{font-size:13px}#camQuality,#camMsg{font-size:13px}
+ .friendly-settings summary,.auto-capture{min-height:44px;display:flex;align-items:center;gap:6px;font-size:13px}
+ .friendly-settings summary{display:list-item}
+ .friendly-footer .btn{font-size:13px}
+ .board-note{font-size:10px}
+ .right .friendly-solver .btn{min-height:70px}
+ .v2-transport button,.v2-view-tools button{min-height:44px}
+ #v2Canvas{height:clamp(230px,37dvh,350px)}
+ .v2-speed input,.v2-timeline input{min-height:24px}
+}
+@media(max-width:1100px) and (orientation:landscape) and (pointer:coarse){#cameraView{height:clamp(112px,42dvh,185px)}}
+@media(prefers-reduced-motion:reduce){#scanProgressBar{transition:none}}
+
+/* Keep the narrow four-face net readable on small laptops. */
+@media(min-width:901px) and (max-width:1150px){.center{--tile:clamp(23px,calc((100vw - 510px)/12),38px)}}
+@media(max-width:350px){.friendly-solver .btn{font-size:13px}.brandtitle{font-size:14px}.scan-check{gap:7px}}

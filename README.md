@@ -1,6 +1,19 @@
-# RUBIK LAB V2.3.2 — Smart Camera, quét và học giải Rubik 3×3
+# RUBIK LAB V2.4 — Giao diện thân thiện, Smart Scan và học giải
 
 Phiên bản nâng cấp từ RUBIK LAB gốc, chạy hoàn toàn trên trình duyệt. Giữ phần quét 6 mặt, lấy mẫu nhiều khung hình, cân bằng trắng, hiệu chỉnh phơi sáng, phân bổ Hungarian và kiểm tra cấu trúc vật lý.
+
+## V2.4 — Friendly UI
+
+- Quét camera là mặc định. Hiển thị mặt đang quét, tên/màu tâm, tiến trình 0–6 mặt, ảnh xem trước và nút Chụp/Xác nhận/Chụp lại. Chuyển mặt tự động vẫn theo quy ước F R B L U D.
+- Cài đặt camera thu gọn mặc định (thiết bị, FPS, cỡ lưới, phơi sáng và lọc nhiễu). Tùy chọn tự chụp vẫn ở ngoài; chỉ hiện đèn pin nếu camera hỗ trợ.
+- Xóa nút Tạo mã vì mã đồng bộ tự động; nhập mã 54 ký tự vẫn nằm trong Nâng cao. Chỉ một nút Làm lại có xác nhận. Thử mẫu vẫn giữ.
+- Sơ đồ màu và cảnh báo lỗi được đặt cạnh nhau. Sửa màu mở chế độ tô; chạm vào sơ đồ khi quét không còn vô tình ghi đè màu. Giải nhanh và Học giải được bật khi có 54 ô/ký tự; vẫn kiểm tra tính hợp lệ trước khi giải. 3D mở tự động.
+- Màn hình nhỏ dùng một cột, nút lớn; chế độ tô màu dùng lưới hai cột để dễ chạm. Laptop vẫn dùng bố cục nhiều cột, cuộn trang nếu cần thay vì ép nhỏ toàn trang.
+- Giữ nguyên mã lấy khung trực tiếp/canvas V2.3.3, Smart Scan, thuật toán giải và định dạng tiến trình đã lưu. Chưa kiểm tra ngoại hình trên điện thoại thật.
+
+## V2.3.3 — nguồn khung camera trực tiếp
+
+Ưu tiên API lấy khung trực tiếp nếu trình duyệt hỗ trợ, fallback sang video ẩn. Khả năng tránh fullscreen phụ thuộc trình duyệt; chưa xác nhận trên thiết bị báo lỗi.
 
 ## Khung camera cố định (V2.3.2)
 

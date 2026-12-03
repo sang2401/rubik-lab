@@ -33,3 +33,10 @@
 ## V2.3.2 — bounded camera viewport
 
 - 8 static source checks: source dimensions no longer resize viewport; portrait and landscape height limits; same contained rectangle for both canvases; start/stop always above preview; detached video retained; no duplicated button; separate preview and analysis retained; white balance uses contained mapping. Inline JS syntax checked. No physical phone/browser visual verification; no claim that an embedded browser's native fullscreen policy is overridden.
+
+## V2.4 — Friendly UI
+
+- 19 static checks passed: unique static HTML ids; removed redundant create-code control; single reset action; settings contains cameraDevice; settings contains cameraFps; settings contains sGr; settings contains sNoise; settings contains aeAuto; settings contains aeManual; settings contains aeRange; settings contains btnLock; settings contains exposureStatus; settings contains outdoorQuality; advanced manual code retained; direct camera frame source unchanged; Smart Scan tick unchanged; solver validation unchanged; all literal JS element IDs present: ; mobile paint layout and touch sizing. Inline JS syntax checked.
+- Main camera source, Smart Scan sampling loop and solver validation unchanged. No physical device visual/accessibility or FPS benchmark yet.
+
+- 17 simulated UI/state checks: incomplete cube disables both solvers; initial progress and face; camera off hides torch and disables capture; progress follows real scan order; camera mode prevents accidental color edits; edit colors opens palette and review; paint mode edits stickers; return to scan mode; engine ready but incomplete cube; complete cube enables both solvers; unneeded color repair hidden; uncertain colors expose repair; learn solution opens 3D; manual partial code blocks solve; full manual code enables solve; restore scan input source; single confirmed reset clears state. No real-browser screenshot or phone test.
