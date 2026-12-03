@@ -1,12 +1,13 @@
 /* V3.1 hybrid inference. Frames remain on the device. */
 'use strict';
-importScripts('outdoor.js?v=2.5','grid-model.js?v=3.0','grid-auto.js?v=3.2','grid-track.js?v=3.2','yolo-adapter.js?v=3.2');
+importScripts('outdoor.js?v=2.5','grid-model.js?v=3.0','grid-auto.js?v=3.2','grid-track.js?v=3.2','yolo-adapter.js?v=3.2.1');
 const engine=RubikTrack.create(RubikGrid,RubikOutdoor,RubikGridModel);
-let session=null,lastYolo=0,queue=Promise.resolve(),runtimeLoaded=false;
+let session=null,nextYolo=0,zoomNext=false,lastDiagnostic=null,queue=Promise.resolve(),runtimeLoaded=false;
+function resetYolo(){nextYolo=0;zoomNext=false;lastDiagnostic=null;}
 const cdn='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
-async function unload(){const old=session;session=null;lastYolo=0;engine.reset();if(old)await old.release();}
+async function unload(){const old=session;session=null;resetYolo();engine.reset();if(old)await old.release();}
 async function handle(m){
- if(m.kind==='reset'){engine.reset();lastYolo=0;return {kind:'reset'};}
+ if(m.kind==='reset'){engine.reset();resetYolo();return {kind:'reset'};}
  if(m.kind==='unload'){await unload();return {kind:'unloaded'};}
  if(m.kind==='load'){
   await unload();
@@ -24,13 +25,20 @@ async function handle(m){
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width*height>480*480||!(buffer instanceof ArrayBuffer)||buffer.byteLength!==width*height*4)throw Error('Invalid frame');
  const image={width,height,data:new Uint8ClampedArray(buffer)};
  let external=null,modelError=null;
- if(session&&Date.now()-lastYolo>=750){
-  try{external=await RubikYolo.infer(session,ort,image,RubikGrid);}
-  catch(e){modelError=String(e?.message||e);await unload();}
-  lastYolo=Date.now();
+ if(session&&Date.now()>=nextYolo){
+  const start=Date.now(),zoom=zoomNext;
+  try{
+   const d=await RubikYolo.inferDetailed(session,ort,image,RubikGrid,zoom);
+   external=d.faces;
+   const elapsed=Date.now()-start;
+   lastDiagnostic={stickers:d.stickers,strong:d.strong,faces:d.faces.length,elapsed,zoom,relaxed:d.relaxed};
+   zoomNext=d.faces.length?false:!zoom;
+   // Slow phone inference must not starve the light detector and tracking.
+   nextYolo=Date.now()+Math.max(750,elapsed>1000?Math.min(12000,elapsed*3):750);
+  }catch(e){modelError=String(e?.message||e);await unload();}
  }
  const result=engine.process(image,external,{expected:m.expected,capturing:m.capturing===true});
- return {...result,modelReady:!!session,modelError};
+ return {...result,modelReady:!!session,modelError,diagnostic:lastDiagnostic};
 }
 self.onmessage=e=>{
  const m=e.data||{};

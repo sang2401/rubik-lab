@@ -43,14 +43,32 @@ function decode(output,p,threshold=.45){
  }
  return selected;
 }
-async function infer(session,ort,image,G){
- const p=preprocess(image),input=new ort.Tensor('float32',p.values,[1,3,SIZE,SIZE]);
+// Alternate full-frame and center crop after misses. Remap every box into
+// the original frame BEFORE grid validation; never reuse prior coordinates.
+function centerCrop(image,ratio=.65){
+ const {width:w,height:h,data}=image,cw=Math.max(1,Math.round(w*ratio)),ch=Math.max(1,Math.round(h*ratio)),x=Math.floor((w-cw)/2),y=Math.floor((h-ch)/2),out=new Uint8ClampedArray(cw*ch*4);
+ for(let row=0;row<ch;row++)out.set(data.subarray(((y+row)*w+x)*4,((y+row)*w+x+cw)*4),row*cw*4);
+ return {image:{width:cw,height:ch,data:out},x,y};
+}
+function offsetBoxes(boxes,x,y){return boxes.map(b=>({...b,x:b.x+x,y:b.y+y,x1:b.x1+x,x2:b.x2+x,y1:b.y1+y,y2:b.y2+y}));}
+function interpret(output,p,G,w,h,x=0,y=0){
+ const strong=offsetBoxes(decode(output,p,.45),x,y),all=offsetBoxes(decode(output,p,.35),x,y);
+ let faces=G.fitGrids(strong,w,h),relaxed=false;
+ // Upstream model uses .35; lower confidence candidates still have to form
+ // a precise projective grid with nine observed stickers and bounded residual.
+ if(!faces.length&&all.length>=9){faces=G.fitGrids(all,w,h,.48);relaxed=faces.length>0;}
+ return {faces,stickers:all.length,strong:strong.length,relaxed};
+}
+async function inferDetailed(session,ort,image,G,zoom=false){
+ const crop=zoom?centerCrop(image):{image,x:0,y:0};
+ const p=preprocess(crop.image),input=new ort.Tensor('float32',p.values,[1,3,SIZE,SIZE]);
  let outputs;
  try{
   outputs=await session.run({[session.inputNames[0]]:input});
-  const out=outputs[session.outputNames[0]],boxes=decode(out,p);
-  return G.fitGrids(boxes,image.width,image.height);
+  const out=outputs[session.outputNames[0]];
+  return {...interpret(out,p,G,image.width,image.height,crop.x,crop.y),zoom};
  }finally{input.dispose?.();if(outputs)for(const t of Object.values(outputs))t.dispose?.();}
 }
-return {preprocess,decode,infer,COLORS};
+async function infer(session,ort,image,G){return (await inferDetailed(session,ort,image,G)).faces;}
+return {preprocess,decode,infer,inferDetailed,centerCrop,offsetBoxes,interpret,COLORS};
 });

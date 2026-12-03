@@ -68,3 +68,7 @@ Nine integration checks passed using a synthetic held-out face and simulated DOM
 ## V3.2 Multi-Face synthetic checks
 
 Run `node tests/multi-face.cjs`. 12 checks passed using simulated sticker candidates and rendered affine cube faces: three distinct planes, no mixing, two planes, incomplete grid rejection, center-color selection for three faces, missing expected color, capture switch rejection, ambiguous orientation rejection, two rendered side faces via the light detector, and the previous 48-scene synthetic regression (26/36 positive scenes detected, 0/12 negative scenes detected). Page syntax, static DOM IDs and propagation of expected color/capture flag to mock worker also passed. Three-face test injects simulated YOLO-like candidates, not real ONNX predictions. Light detector found two of the three rendered faces. Real photos, screen photos, camera performance and actual ONNX execution not verified.
+
+## V3.2.1 — Diagnostic and crop tests
+
+`node tests/yolo-diagnostic.cjs` covers eight checks using simulated tensors: crop size, pixel origin, strong nine-sticker face, full-frame coordinate remapping, precise lower-score grid, count at both confidence thresholds, incomplete-grid rejection, and low-confidence rejection. Four additional mocked worker checks passed: sticker count/time, slow-inference backoff, full-frame/crop alternation, and resetting to full-frame. Static JavaScript syntax and DOM IDs passed. No real ONNX model output or iPhone camera was used. These results do not measure recognition accuracy.
