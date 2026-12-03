@@ -1,6 +1,12 @@
-# RUBIK LAB V2.4 — Giao diện thân thiện, Smart Scan và học giải
+# RUBIK LAB V2.4.1 — Giao diện thân thiện, Smart Scan và học giải
 
 Phiên bản nâng cấp từ RUBIK LAB gốc, chạy hoàn toàn trên trình duyệt. Giữ phần quét 6 mặt, lấy mẫu nhiều khung hình, cân bằng trắng, hiệu chỉnh phơi sáng, phân bổ Hungarian và kiểm tra cấu trúc vật lý.
+
+## V2.4.1 — Camera phủ kín khung trên điện thoại
+
+- Camera dọc dùng khung 3:4; camera ngang dùng khung 4:3. Giới hạn chiều cao bằng cách giới hạn chiều rộng tương ứng để giữ đúng tỷ lệ. Màn hình nhỏ có thể còn khoảng trống bên ngoài khung.
+- Cắt giữa ảnh khi cần, không kéo méo; dùng cùng phép biến đổi cho xem trước, nhận diện, ảnh chụp và cân bằng trắng. Lưới 3×3 dùng đúng tọa độ bitmap. Đổi hướng hoặc kích thước nguồn sẽ bỏ mẫu chưa xác nhận, lấy mẫu mới.
+- Bố cục desktop, Smart Scan, bộ giải và nguồn camera được giữ nguyên. Chưa kiểm tra điện thoại thật.
 
 ## V2.4 — Friendly UI
 

@@ -8,6 +8,19 @@ function frameSize(width,height,rotation,limit=480){
  const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
  return rotation%2?[h,w]:[w,h];
 }
+// Compact screens use 3:4 or 4:3, cropped before guide and sampling.
+function scanFrameSize(width,height,rotation,compact,limit=480){
+ if(!compact)return frameSize(width,height,rotation,limit);
+ const [w,h]=rotation%2?[height,width]:[width,height];
+ const [a,b]=h>w?[3,4]:[4,3];
+ const unit=Math.max(1,Math.floor(Math.min(w/a,h/b,limit/Math.max(a,b))));
+ return [a*unit,b*unit];
+}
+function coverDraw(width,height,targetWidth,targetHeight,rotation){
+ const [w,h]=rotation%2?[height,width]:[width,height];
+ const scale=Math.max(targetWidth/w,targetHeight/h);
+ return {dw:width*scale,dh:height*scale,scale};
+}
 function fit(width,height,boxWidth,boxHeight,rotation){
  const scale=Math.min(boxWidth/width,boxHeight/height);
  return {scale,videoWidth:(rotation%2?height:width)*scale,videoHeight:(rotation%2?width:height)*scale};
@@ -42,5 +55,5 @@ function nextDelay(cost,hard,capturing){
  return Math.max(8,Math.round(period-cost));
 }
 function elapsedFps(count,ms){return ms>=500&&count>=0?Math.round(count*1000/ms):null;}
-return {frameSize,fit,gridReader,updateProfile,nextDelay,elapsedFps};
+return {frameSize,scanFrameSize,coverDraw,fit,gridReader,updateProfile,nextDelay,elapsedFps};
 });

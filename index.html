@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUBIK LAB V2.4 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
+<title>RUBIK LAB V2.4.1 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
 <style>
 /* Rubik Lab — desktop-first layout inspired by the supplied reference */
 :root{color-scheme:light;--ink:#22354c;--muted:#77879b;--blue:#1979d6;--blue-deep:#1264b8;--line:#e3eaf3;--shadow:0 12px 35px rgba(50,83,123,.10),0 3px 10px rgba(55,81,122,.055);--tile:clamp(27px,3.02vw,43px)}
@@ -214,14 +214,14 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 #cameraView.camera-live{background:#172b3b}
 #cameraView.camera-live #cv{background:transparent!important}
 </style>
-<link rel="stylesheet" href="v2.css?v=2.4">
+<link rel="stylesheet" href="v2.css?v=2.4.1">
 </head>
 <body>
 <div class="card"><div class="main">
 
 <!-- LEFT: Camera / manual paint controls -->
 <aside class="left" aria-label="Bảng điều khiển Rubik">
-  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V2.4</span></div>
+  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V2.4.1</span></div>
   <div class="resume-note" id="resumeNotice" hidden aria-live="polite"></div>
   <div class="tabs" role="group" aria-label="Chế độ nhập màu">
     <button class="tab on" id="tabCam" type="button" onclick="setMode('cam')">📷 Quét camera</button>
@@ -315,7 +315,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="v2-speed"><label for="v2Speed">Tốc độ</label><input id="v2Speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="v2SpeedVal">1.0×</b></div>
     <div class="v2-moves" id="v2Moves" aria-label="Danh sách bước xoay"></div>
     <div class="v2-note">Giữ quy ước mặt ban đầu: U trên, R phải, F trước, D dưới, L trái, B sau. Đổi góc xem không làm thay đổi ký hiệu. Chế độ học bắt đầu từ mặt U (trắng mặc định). Không có camera theo dõi việc xoay thật sau khi quét.</div>
-    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V2.4</div>
+    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V2.4.1</div>
   </div>
 </section>
 
@@ -341,7 +341,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 </div></div>
 
 <script src="outdoor.js"></script>
-<script src="smart-camera.js?v=2.3"></script>
+<script src="smart-camera.js?v=2.4.1"></script>
 <script src="rubik-core.js"></script>
 <script src="rubik-player.js"></script>
 <script>
@@ -1192,13 +1192,16 @@ function rotateCamera(){
   invalidateCameraFrame('Đã xoay ảnh '+cameraRotation*90+'°. Căn lại mặt Rubik đúng hướng trước khi chụp.');
   syncVideoLayout();redrawCameraNow();
 }
-function cameraFrameSize(v){return RubikSmart.frameSize(v.videoWidth,v.videoHeight,cameraRotation);}
+function cameraFrameSize(v){
+  return RubikSmart.scanFrameSize(v.videoWidth,v.videoHeight,cameraRotation,isCompactUI());
+}
 function drawCameraFrame(ctx,v,w,h){
-  const dw=cameraRotation%2?h:w,dh=cameraRotation%2?w:h;
+  // Shared aspect-preserving centered crop for preview, raw analysis and white balance.
+  const {dw,dh}=RubikSmart.coverDraw(v.videoWidth,v.videoHeight,w,h,cameraRotation);
   ctx.save();ctx.translate(w/2,h/2);ctx.rotate(cameraRotation*Math.PI/2);
   ctx.drawImage(v.directFrame||v,-dw/2,-dh/2,dw,dh);ctx.restore();
 }
-let analysisCanvas=null,analysisContext=null,smartLastSampleAt=0,smartLastFrameKey=null;
+let analysisCanvas=null,analysisContext=null,smartLastSampleAt=0,smartLastFrameKey=null,smartGeometryKey=null;
 let videoFrameHandle=null,videoFrameCount=null,videoFrameSerial=0,videoFrameObservedAt=0,smartScanCount=0;
 let previewRaf=null,previewFrames=0,previewLastKey=null,previewLastPaint=0;
 let smartFpsAt=0,smartScanBase=0,smartPreviewBase=0;
@@ -1234,13 +1237,22 @@ function mountCameraVideo(v){
  v.setAttribute('muted','');v.disablePictureInPicture=true;v.disableRemotePlayback=true;
  v.addEventListener?.('webkitbeginfullscreen',()=>{try{v.webkitExitFullscreen?.();}catch(e){}});
 }
+let cameraViewportKey='';
+function setCameraViewport(w,h){
+ const key=w+':'+h;
+ if(key===cameraViewportKey)return;
+ cameraViewportKey=key;
+ const style=$('cameraView').style;
+ style.setProperty('--cam-ratio',w+' / '+h);
+ style.setProperty('--cam-ratio-number',String(w/h));
+}
 function syncVideoLayout(){
  const v=window._vid;if(!v||!v.videoWidth||!v.videoHeight||frozen)return false;
  const cv=$('cv'),p=$('cameraPreview'),[w,h]=cameraFrameSize(v);
- // Fixed-size viewport; source aspect ratio affects only bitmap geometry.
- // object-fit:contain keeps the guide and preview aligned for either orientation.
- if(cv.width!==w||cv.height!==h)return false; // scan loop resets sampling on geometry changes
+ // Analysis owns bitmap dimensions and capture invalidation.
+ if(cv.width!==w||cv.height!==h)return false;
  if(p.width!==w||p.height!==h){p.width=w;p.height=h;previewLastKey=null;}
+ setCameraViewport(w,h);
  const filter='brightness('+Number(expo*aeSoftwareGain).toFixed(2)+') contrast('+contrast.toFixed(2)+') saturate('+noiseSat.toFixed(2)+')';
  if(p.style.filter!==filter)p.style.filter=filter;
  p.hidden=false;$('cameraView').classList.add('camera-live');
@@ -1267,6 +1279,9 @@ function startPreviewLoop(v,session){
 function clearPreview(){
  const p=$('cameraPreview');p.getContext('2d').clearRect(0,0,p.width,p.height);
  p.hidden=true;$('cameraView').classList.remove('camera-live');previewLastKey=null;
+ cameraViewportKey='';
+ $('cameraView').style.removeProperty('--cam-ratio');
+ $('cameraView').style.removeProperty('--cam-ratio-number');
 }
 function showLiveCamera(){
  if(window._vid&&!frozen){previewLastKey=null;smartFpsAt=Date.now();smartScanBase=smartScanCount;smartPreviewBase=previewFrames;syncVideoLayout();redrawCameraNow();}
@@ -1303,7 +1318,7 @@ function measureCameraFps(v){
  smartFpsAt=now;smartScanBase=smartScanCount;smartPreviewBase=previewFrames;
 }
 function startScanLoop(v,session){
- smartLastFrameKey=null;smartLastSampleAt=0;smartScanCount=0;videoFrameCount=null;videoFrameSerial=0;videoFrameObservedAt=0;
+ smartLastFrameKey=null;smartGeometryKey=null;smartLastSampleAt=0;smartScanCount=0;videoFrameCount=null;videoFrameSerial=0;videoFrameObservedAt=0;
  smartFpsAt=Date.now();smartScanBase=0;smartPreviewBase=0;
  resetSmartProfile();$('cameraFps').textContent='Hiển thị — FPS · Quét — FPS';
  if(typeof v.requestVideoFrameCallback==='function'){
@@ -1509,9 +1524,11 @@ function drawGuide(ctx,x0,y0,S,c,samples){
 function tick(){
   const v=window._vid,cv=$('cv');if(!v||!v.videoWidth||!v.videoHeight||v.readyState<2||frozen)return false;
   const [W,H]=cameraFrameSize(v);
-  if(cv.width!==W||cv.height!==H){
+  const geometryKey=v.videoWidth+':'+v.videoHeight+':'+cameraRotation+':'+W+':'+H;
+  if(cv.width!==W||cv.height!==H||smartGeometryKey!==geometryKey){
     invalidateCameraFrame('Khung camera vừa đổi hướng/kích thước. Căn lại 9 ô trước khi chụp.');
-    cv.width=W;cv.height=H;smartLastFrameKey=null;
+    if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;
+    smartGeometryKey=geometryKey;smartLastFrameKey=null;previewLastKey=null;
   }
   syncVideoLayout();
   // Never count the same video frame twice in a multi-frame capture.
@@ -2004,6 +2021,8 @@ function initTune(){
   $('cv').onclick=e=>{
     if(!stream||!window._vid||!window._vid.videoWidth||frozen||capFrames)return;
     const cv=$('cv'),rect=cv.getBoundingClientRect(),sc=Math.min(rect.width/cv.width,rect.height/cv.height);
+    // Crop occurs in the bitmap, not CSS. Contain mapping remains correct.
+    const [frameW,frameH]=cameraFrameSize(window._vid);if(frameW!==cv.width||frameH!==cv.height)return;
     const ox=(rect.width-cv.width*sc)/2,oy=(rect.height-cv.height*sc)/2;
     const x=Math.round((e.clientX-rect.left-ox)/sc),y=Math.round((e.clientY-rect.top-oy)/sc);
     if(x<12||y<12||x>cv.width-12||y>cv.height-12)return;

@@ -40,3 +40,7 @@
 - Main camera source, Smart Scan sampling loop and solver validation unchanged. No physical device visual/accessibility or FPS benchmark yet.
 
 - 17 simulated UI/state checks: incomplete cube disables both solvers; initial progress and face; camera off hides torch and disables capture; progress follows real scan order; camera mode prevents accidental color edits; edit colors opens palette and review; paint mode edits stickers; return to scan mode; engine ready but incomplete cube; complete cube enables both solvers; unneeded color repair hidden; uncertain colors expose repair; learn solution opens 3D; manual partial code blocks solve; full manual code enables solve; restore scan input source; single confirmed reset clears state. No real-browser screenshot or phone test.
+
+## V2.4.1 — ratio-matched camera frame
+
+- 13 checks passed: portrait 3:4; landscape 4:3; rotate portrait; wide crop; tall crop; desktop unchanged; small source; 28 source/rotation combinations fill without distortion; center crop portrait; shared transform; pointer mapping remains aligned; geometry invalidates unfinished capture; fullscreen protection retained. JS syntax checked. Geometry checked for 28 source/rotation combinations. No real-phone or visual browser verification yet.
