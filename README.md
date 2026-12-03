@@ -1,6 +1,14 @@
-# RUBIK LAB V2.1 Outdoor — Quét camera và học giải Rubik 3×3
+# RUBIK LAB V2.2 — Camera linh hoạt, Outdoor và học giải Rubik 3×3
 
 Phiên bản nâng cấp từ RUBIK LAB gốc, chạy hoàn toàn trên trình duyệt. Giữ phần quét 6 mặt, lấy mẫu nhiều khung hình, cân bằng trắng, hiệu chỉnh phơi sáng, phân bổ Hungarian và kiểm tra cấu trúc vật lý.
+
+## Camera trên điện thoại và laptop (V2.2)
+
+- Mặc định Tự động ưu tiên camera sau. Chọn Camera trước/sau, bấm **Đổi cam**, hoặc chọn webcam cụ thể trong danh sách. Danh sách tên đầy đủ thường chỉ hiện sau khi cấp quyền. Nếu đổi không được, ứng dụng thử mở lại camera cũ.
+- Xoay điện thoại ngang/dọc để đổi bố cục; lưới lấy mẫu theo kích thước video thực. Nút **Xoay ảnh** xoay 90° mỗi lần (không lật gương); hình ảnh, ô lấy mẫu và chạm cân bằng trắng sử dụng cùng hệ tọa độ. Căn lại hướng Rubik sau khi xoay.
+- Bật/tắt đèn pin nếu camera đang chọn cung cấp điều khiển torch. Nếu trình duyệt không báo trạng thái thực, ứng dụng chỉ báo đã gửi yêu cầu. Đợi ảnh ổn định sau khi đổi đèn hoặc hướng.
+- Xác nhận hoặc chụp lại mặt trước khi chuyển camera. Các mặt đã xác nhận, màu đã chỉnh và tiến trình được giữ; mẫu đang quét được xóa khi chuyển nguồn. Đổi camera/đèn có thể làm lệch hiệu chuẩn màu giữa các mặt: ưu tiên cùng một camera và ánh sáng, kiểm tra lại các ô nghi ngờ.
+- Hỗ trợ API phụ thuộc trình duyệt và thiết bị. Không yêu cầu camera hoặc đèn tự bật khi mở trang. Chưa có HDR hay tích lũy ô quét thiếu.
 
 ## Chế độ Outdoor (V2.1)
 
@@ -25,7 +33,7 @@ Cấu hình môi trường và tùy chọn tự chụp được lưu cục bộ 
 
 ## Triển khai GitHub Pages
 
-1. Giải nén gói ZIP. Mở repository của bạn và tải **tất cả các tệp trong thư mục gói** vào thư mục gốc nhánh `main` (giữ tên file). Không chỉ tải `index.html`: V2.1 cần `outdoor.js` cùng các tệp JS/CSS của V2. Thư mục `tests/` và tài liệu kiểm thử là tùy chọn khi triển khai.
+1. Giải nén gói ZIP. Mở repository của bạn và tải **tất cả các tệp trong thư mục gói** vào thư mục gốc nhánh `main` (giữ tên file). Không chỉ tải `index.html`: V2.2 cần `outdoor.js` cùng các tệp JS/CSS của V2. Thư mục `tests/` và tài liệu kiểm thử là tùy chọn khi triển khai.
 2. Chọn **Settings → Pages → Build and deployment**: Source `Deploy from a branch`; Branch `main`, folder `/(root)`; **Save**.
 3. Mở địa chỉ HTTPS GitHub Pages, cấp quyền camera. Dùng nút **Thử Rubik ngẫu nhiên** để kiểm tra 3D và Học giải trước khi thử quét.
 

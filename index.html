@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUBIK LAB V2.1 — Quét camera &amp; Học giải 3D</title>
+<title>RUBIK LAB V2.2 — Camera &amp; Học giải 3D</title>
 <style>
 /* Rubik Lab — desktop-first layout inspired by the supplied reference */
 :root{color-scheme:light;--ink:#22354c;--muted:#77879b;--blue:#1979d6;--blue-deep:#1264b8;--line:#e3eaf3;--shadow:0 12px 35px rgba(50,83,123,.10),0 3px 10px rgba(55,81,122,.055);--tile:clamp(27px,3.02vw,43px)}
@@ -200,14 +200,14 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 }
 .resume-note{padding:5px 8px;background:#e9f8ef;border:1px solid #bce8ca;color:#126a43;font-size:10.5px;line-height:1.35;border-radius:7px}
 </style>
-<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="v2.css?v=2.2">
 </head>
 <body>
 <div class="card"><div class="main">
 
 <!-- LEFT: Camera / manual paint controls -->
 <aside class="left" aria-label="Bảng điều khiển Rubik">
-  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V2.1 · Outdoor</span></div>
+  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V2.2 · Camera</span></div>
   <div class="resume-note" id="resumeNotice" hidden aria-live="polite"></div>
   <div class="tabs" role="group" aria-label="Chế độ nhập màu">
     <button class="tab" id="tabPaint" type="button" onclick="setMode('paint')">🎨 Tô màu</button>
@@ -221,6 +221,14 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 
   <div class="box" id="camTool">
     <div class="camView"><canvas id="cv" class="cv" aria-label="Hình ảnh camera và khung quét 3 nhân 3"></canvas><div class="camera-corner" aria-hidden="true"></div></div>
+    <div class="camera-tools" aria-label="Điều khiển camera">
+      <div class="camera-tools-row"><button class="btn green" id="btnCam" type="button" onclick="toggleCam()">▶ Bật camera</button><button class="btn blue" id="btnFlipCam" type="button" onclick="flipCamera()">⇄ Đổi cam</button></div>
+      <label class="camera-device-label" for="cameraDevice">Camera đang chọn</label>
+      <select id="cameraDevice" onchange="changeCamera(this.value)" aria-label="Chọn camera trước, sau hoặc webcam"><option value="auto">Tự động · ưu tiên camera sau</option><option value="rear">Camera sau</option><option value="front">Camera trước</option></select>
+      <div class="camera-tools-row"><button class="btn gray" id="btnRotateCam" type="button" onclick="rotateCamera()" disabled>↻ Xoay ảnh 90°</button><button class="btn gray" id="btnTorch" type="button" onclick="toggleTorch()" aria-pressed="false" disabled>🔦 Đèn pin</button></div>
+      <div class="camera-note" id="cameraNote" aria-live="polite">Bật camera để nhận diện thiết bị và khả năng bật đèn.</div>
+      <div class="camera-note camera-warning" id="cameraWarning" hidden></div>
+    </div>
     <div class="camCtl">
       <div class="outdoor-panel">
         <div class="outdoor-modes" role="group" aria-label="Môi trường quét"><button type="button" id="scanIndoor" aria-pressed="true" onclick="setScanProfile('indoor')">Trong nhà</button><button type="button" id="scanOutdoor" aria-pressed="false" onclick="setScanProfile('outdoor')">☀ Ngoài trời</button></div>
@@ -256,7 +264,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
         <button class="btn gray" id="btnLock" type="button" onclick="toggleExposureLock()" style="margin-bottom:6px" disabled>🔒 Khóa sáng tự động (nếu hỗ trợ)</button>
         <button class="btn gray" type="button" onclick="resetTune()">Đặt lại</button>
       </details>
-      <div class="row"><button class="btn green" id="btnCam" type="button" onclick="toggleCam()">▶ Bật camera</button></div>
+
       <div class="row" id="liveBtns"><button class="btn blue" type="button" onclick="shot()">📸 Chụp mặt này</button></div>
       <div class="row" id="confBtns" hidden>
         <button class="btn green" type="button" onclick="confirmFace()">✅ Xác nhận</button>
@@ -288,7 +296,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="v2-speed"><label for="v2Speed">Tốc độ</label><input id="v2Speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="v2SpeedVal">1.0×</b></div>
     <div class="v2-moves" id="v2Moves" aria-label="Danh sách bước xoay"></div>
     <div class="v2-note">Giữ quy ước mặt ban đầu: U trên, R phải, F trước, D dưới, L trái, B sau. Đổi góc xem không làm thay đổi ký hiệu. Chế độ học bắt đầu từ mặt U (trắng mặc định). Không có camera theo dõi việc xoay thật sau khi quét.</div>
-    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V2.1</div>
+    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V2.2</div>
   </div>
 </section>
 
@@ -404,7 +412,7 @@ function init(){
 function setCenters(){ faces.forEach(f=>cubeData[f.index*9+4]=f.color); }
 function resetCube(){
   cubeData=Array(54).fill('');setCenters();raw.fill(null);rawQuality.fill(null);locked.fill(false);
-  marks.fill('');conf.fill(null);sugg=null;fixInfo=null;done.fill(false);step=0;
+  marks.fill('');conf.fill(null);sugg=null;fixInfo=null;done.fill(false);step=0;cameraMixedWarning=false;
   v2InputSource='net';$('cubeInput').value='';locKyTu(false);$('result').textContent='Chưa có kết quả.';
   $('resumeNotice').hidden=true;retake();updateSteps();refresh();clearProgress();
 }
@@ -470,6 +478,8 @@ let centerWarning=false,centerAccepted=false,exposureLocked=false,whiteBalanceLo
 // Tự hiệu chuẩn camera: đợi ánh sáng ổn định trước khi yêu cầu khóa phần cứng.
 // Nếu API không hỗ trợ hoặc không xác nhận được, vẫn quét bằng bộ lọc phần mềm hiện có.
 let cameraSession=0,cameraOpening=false,exposureBusy=false,exposureAttempted=false;
+let cameraChoice='auto',cameraDevices=[],cameraRotation=0,torchRequested=null,torchBusy=false;
+let cameraNotice='',cameraMixedWarning=false,lastCameraIdentity=null;
 let exposureAutoDisabled=false,exposureStartedAt=0,lightLast=null,lightStableCount=0;
 let exposureModeApplied=null,whiteBalanceModeApplied=null;
 // Điều khiển phơi sáng PHẦN CỨNG theo khả năng thiết bị. Không báo thành công
@@ -803,7 +813,7 @@ async function applyActualExposure(value,method,auto=false){
   try{
     const config=method==='compensation'?{exposureCompensation:target}:
       {exposureMode:'manual',exposureTime:target};
-    await track.applyConstraints({advanced:[config]});
+    await track.applyConstraints(mergeCameraConstraints(track,config));
     if(session!==cameraSession||track!==camTrack)return false;
     const settings=getCameraSettings();
     actual=settings[method==='compensation'?'exposureCompensation':'exposureTime'];
@@ -929,6 +939,7 @@ function updateExposureButton(){
   b.title=!camTrack?'Bật camera để sử dụng':
     !supportsExposureLock()?'Trình duyệt hoặc camera không có điều khiển phơi sáng':
     'Khóa hoặc mở khóa phơi sáng. Mặc định website thử khóa tự động.';
+  updateCameraControls();
 }
 function inSupportedRange(value,range){
   return Number.isFinite(value)&&range&&typeof range.min==='number'&&typeof range.max==='number'&&
@@ -946,7 +957,7 @@ async function applyCameraMode(track,key,mode,valueKey,cap,session){
   for(const configuration of possibilities){
     if(cameraSession!==session||camTrack!==track)return {ok:false,stale:true};
     try{
-      await track.applyConstraints({advanced:[configuration]});
+      await track.applyConstraints(mergeCameraConstraints(track,configuration));
       if(cameraSession!==session||camTrack!==track)return {ok:false,stale:true};
       const actual=getCameraSettings()[key];
       // Nếu browser báo vẫn ở chế độ khác thì không coi là đã khóa.
@@ -1063,21 +1074,202 @@ function maybeLockExposure(samples,lighting){
     void applyAutomaticCameraLock(true);
   }
 }
+
+/* V2.2: explicit camera selection, non-mirrored oriented sampling and safe torch. */
+function facingOf(settings={},label=''){
+  if(['user','environment'].includes(settings.facingMode))return settings.facingMode;
+  if(/back|rear|environment|camera sau/i.test(label))return 'environment';
+  if(/front|user|facetime|camera trước/i.test(label))return 'user';
+  return '';
+}
+function cameraIdentity(track=camTrack){
+  if(!track)return null;
+  let st={};try{st=track.getSettings?.()||{};}catch(e){}
+  const facing=facingOf(st,track.label||'');
+  return st.deviceId?'id:'+st.deviceId:facing?'face:'+facing:track.label?'label:'+track.label:null;
+}
+function requestVideo(choice){
+  const v={width:{ideal:640},height:{ideal:480}};
+  if(choice.startsWith('device:'))v.deviceId={exact:choice.slice(7)};
+  else if(choice==='auto')v.facingMode={ideal:'environment'};
+  else{
+    const facing=choice==='front'?'user':'environment';
+    let supported;try{supported=navigator.mediaDevices.getSupportedConstraints?.().facingMode;}catch(e){}
+    if(supported===false){
+      const device=cameraDevices.find(d=>facingOf({},d.label)===facing);
+      if(!device)throw new Error('Không chọn được hướng camera; hãy chọn webcam trong danh sách.');
+      v.deviceId={exact:device.deviceId};
+    }else v.facingMode={exact:facing};
+  }
+  return {audio:false,video:v};
+}
+function supportsTorch(){
+  const t=getCameraCapabilities().torch;
+  return !!camTrack&&(t===true||(Array.isArray(t)&&t.includes(true)));
+}
+function updateCameraControls(){
+  const blocked=cameraOpening||frozen||!!capFrames||torchBusy;
+  const select=$('cameraDevice'),flip=$('btnFlipCam'),rot=$('btnRotateCam'),torch=$('btnTorch');
+  select.disabled=blocked;flip.disabled=blocked;rot.disabled=blocked||!stream;
+  if([...select.options].some(o=>o.value===cameraChoice))select.value=cameraChoice;
+  const st=getCameraSettings(),known=typeof st.torch==='boolean',on=known?st.torch:torchRequested===true;
+  const cap=supportsTorch();
+  torch.disabled=blocked||!stream||!cap||exposureBusy;
+  torch.setAttribute('aria-pressed',String(on));
+  torch.textContent=on?'🔦 Tắt đèn':'🔦 Bật đèn';
+  if(stream&&!cap)torch.textContent='🔦 Không hỗ trợ';
+  rot.textContent='↻ Xoay ảnh '+(cameraRotation*90)+'°';
+  const label=camTrack?.label||'',facing=facingOf(st,label);
+  const actual=label||(facing==='user'?'Camera trước':facing==='environment'?'Camera sau':'Camera đang hoạt động');
+  const msg=cameraOpening?'Đang mở camera…':cameraNotice||(!stream?'Bật camera để nhận diện thiết bị.':actual+(facing?'':' · trình duyệt không báo hướng')+(cap?' · có điều khiển đèn':' · không có điều khiển đèn'));
+  if($('cameraNote').textContent!==msg)$('cameraNote').textContent=msg;
+  $('cameraWarning').hidden=!cameraMixedWarning;
+  $('cameraWarning').textContent=cameraMixedWarning?'Đã giữ các mặt đã xác nhận. Camera hoặc nguồn sáng khác có thể lệch màu; nên dùng cùng một camera và quét lại các mặt không chắc chắn.':'';
+}
+async function refreshCameraDevices(){
+  const session=cameraSession;
+  try{
+    const list=await navigator.mediaDevices?.enumerateDevices?.();
+    if(session!==cameraSession||!Array.isArray(list))return;
+    cameraDevices=list.filter(d=>d.kind==='videoinput'&&d.deviceId);
+  }catch(e){return;}
+  const s=$('cameraDevice');
+  for(const o of [...s.options])if(o.value.startsWith('device:'))o.remove();
+  cameraDevices.forEach((d,i)=>{
+    const o=document.createElement('option');o.value='device:'+d.deviceId;o.textContent=d.label||'Webcam '+(i+1);s.append(o);
+  });
+  if(cameraChoice.startsWith('device:')&&![...s.options].some(o=>o.value===cameraChoice)){
+    const o=document.createElement('option');o.value=cameraChoice;o.textContent='Webcam đã chọn (chưa thấy trong danh sách)';s.append(o);
+  }
+  updateCameraControls();
+}
+function nextCameraChoice(){
+  const st=getCameraSettings(),facing=facingOf(st,camTrack?.label||'');
+  if(facing==='user')return 'rear';
+  if(facing==='environment')return 'front';
+  if(stream&&cameraDevices.length>1){
+    const i=cameraDevices.findIndex(d=>d.deviceId===st.deviceId);
+    return 'device:'+cameraDevices[(i+1)%cameraDevices.length].deviceId;
+  }
+  return cameraChoice==='front'?'rear':'front';
+}
+function flipCamera(){return changeCamera(nextCameraChoice());}
+async function changeCamera(choice){
+  if(!['auto','rear','front'].includes(choice)&&!choice.startsWith('device:'))return;
+  if(cameraOpening||frozen||capFrames||torchBusy){
+    updateCameraControls();$('camMsg').textContent='Xác nhận hoặc chụp lại mặt đang quét trước khi đổi camera.';return;
+  }
+  if(choice===cameraChoice)return;
+  const wasRunning=!!stream,previous=cameraChoice,st=getCameraSettings(),fallback=st.deviceId?'device:'+st.deviceId:previous;
+  if(wasRunning)stopCam();
+  cameraChoice=choice;cameraRotation=0;gain=[1,1,1];cameraNotice='';
+  if(done.some(Boolean))cameraMixedWarning=true;
+  updateCameraControls();
+  if(!wasRunning)return;
+  const attempt=startCamera(),session=cameraSession;
+  const ok=await attempt;
+  if(!ok&&session===cameraSession&&!stream&&!$('camTool').hidden){
+    const failure=cameraNotice;
+    cameraChoice=fallback;
+    const recovered=await startCamera();
+    if(recovered){cameraNotice='Không đổi được camera; đã mở lại camera cũ. '+failure;updateCameraControls();}
+  }
+}
+function mergeCameraConstraints(track,config){
+  let old={};try{old=track.getConstraints?.()||{};}catch(e){}
+  const patch={...config};
+  if(!('torch' in patch)&&torchRequested!==null&&supportsTorch())patch.torch=torchRequested;
+  const keys=new Set(Object.keys(patch));
+  if('exposureMode' in patch&&patch.exposureMode!=='manual')keys.add('exposureTime');
+  if('whiteBalanceMode' in patch&&patch.whiteBalanceMode!=='manual')keys.add('colorTemperature');
+  const clean=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>!keys.has(k)));
+  const {advanced=[],...base}=old;
+  return {...clean(base),advanced:[...(Array.isArray(advanced)?advanced:[]).map(clean).filter(o=>Object.keys(o).length),patch]};
+}
+function invalidateCameraFrame(message){
+  if(frozen)return;
+  capFrames=null;captureOrigin=null;liveLighting=null;capturedLighting=null;
+  resetTemporal();lastSourceFrame=null;lastPreviewSamples=null;
+  autoShotAfter=Date.now()+1800;aeLastAdjustmentAt=Date.now();
+  lightLast=null;lightStableCount=0;aeBadFrames=0;exposureStartedAt=Date.now();
+  $('liveBtns').hidden=false;
+  setCamQuality('Đang chờ khung hình ổn định...');
+  if(message)$('camMsg').textContent=message;
+  updateCameraControls();
+}
+function rotateCamera(){
+  if(!stream||cameraOpening||frozen||capFrames||torchBusy)return;
+  cameraRotation=(cameraRotation+1)%4;
+  invalidateCameraFrame('Đã xoay ảnh '+cameraRotation*90+'°. Căn lại mặt Rubik đúng hướng trước khi chụp.');
+  tick();
+}
+function cameraFrameSize(v){
+  return cameraRotation%2?[v.videoHeight,v.videoWidth]:[v.videoWidth,v.videoHeight];
+}
+function drawCameraFrame(ctx,v,w,h){
+  ctx.save();
+  ctx.translate(w/2,h/2);ctx.rotate(cameraRotation*Math.PI/2);
+  ctx.drawImage(v,-v.videoWidth/2,-v.videoHeight/2,v.videoWidth,v.videoHeight);
+  ctx.restore();
+}
+async function toggleTorch(){
+  if(!stream||!supportsTorch()||cameraOpening||frozen||capFrames||exposureBusy||torchBusy)return;
+  const track=camTrack,session=cameraSession,st=getCameraSettings();
+  const target=!(typeof st.torch==='boolean'?st.torch:torchRequested===true);
+  torchBusy=true;exposureBusy=true;updateAeControls();updateCameraControls();
+  try{
+    await track.applyConstraints(mergeCameraConstraints(track,{torch:target}));
+    if(session!==cameraSession||track!==camTrack)return;
+    const actual=getCameraSettings().torch;
+    torchRequested=typeof actual==='boolean'?actual:target;
+    cameraNotice=actual===target?(target?'Đã bật đèn pin camera.':'Đã tắt đèn pin camera.'):
+      typeof actual==='boolean'?'Camera không xác nhận đổi trạng thái đèn.':'Đã gửi yêu cầu đổi đèn; trình duyệt không báo trạng thái thực.';
+    if(done.some(Boolean))cameraMixedWarning=true;
+  }catch(e){if(session===cameraSession&&track===camTrack)cameraNotice='Không bật/tắt được đèn trên camera này.';}
+  finally{
+    if(session===cameraSession&&track===camTrack){
+      torchBusy=false;exposureBusy=false;
+      invalidateCameraFrame('Ánh sáng vừa thay đổi. Giữ Rubik yên, đợi ổn định rồi chụp.');
+      updateAeControls();updateCameraControls();
+    }
+  }
+}
+function initCameraTools(){
+  updateCameraControls();
+  void refreshCameraDevices();
+  navigator.mediaDevices?.addEventListener?.('devicechange',()=>void refreshCameraDevices());
+  const onRotate=()=>{if(stream&&!frozen)invalidateCameraFrame('Điện thoại vừa đổi hướng. Căn lại Rubik vào lưới rồi chụp.');};
+  if(window.matchMedia){const m=window.matchMedia('(orientation: portrait)');if(m.addEventListener)m.addEventListener('change',onRotate);else if(m.addListener)m.addListener(onRotate);}
+  else window.addEventListener?.('orientationchange',onRotate);
+}
+
 async function toggleCam(){
   if(stream){stopCam();return;}
-  if(cameraOpening)return;
+  return startCamera();
+}
+async function startCamera(){
+  if(cameraOpening||stream)return false;
   const session=++cameraSession;
-  cameraOpening=true;$('btnCam').disabled=true;
+  cameraOpening=true;cameraNotice='';$('btnCam').disabled=true;updateCameraControls();
   let opened=null;
   try{
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)
       throw new Error('Trình duyệt không hỗ trợ camera hoặc trang chưa dùng HTTPS/localhost');
-    opened=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:640},height:{ideal:480}}});
-    if(session!==cameraSession){opened.getTracks().forEach(t=>t.stop());return;}
+    opened=await navigator.mediaDevices.getUserMedia(requestVideo(cameraChoice));
+    if(session!==cameraSession){opened.getTracks().forEach(t=>t.stop());return false;}
     stream=opened;camTrack=stream.getVideoTracks()[0]||null;
-    const v=document.createElement('video');v.playsInline=true;v.muted=true;v.srcObject=stream;await v.play();
-    if(session!==cameraSession)return;
+    if(!camTrack)throw new Error('Không có luồng video');
+    const actual=facingOf(getCameraSettings(),camTrack.label||'');
+    if((cameraChoice==='front'&&actual==='environment')||(cameraChoice==='rear'&&actual==='user'))throw new Error('Thiết bị không chuyển sang đúng camera yêu cầu.');
+    const track=camTrack;
+    const v=document.createElement('video');v.playsInline=true;v.setAttribute('playsinline','');v.muted=true;v.srcObject=stream;await v.play();
+    if(session!==cameraSession){v.pause();v.srcObject=null;opened.getTracks().forEach(t=>t.stop());return false;}
     window._vid=v;resetTemporal();
+    const identity=cameraIdentity(track);
+    if(done.some(Boolean)&&lastCameraIdentity&&identity&&identity!==lastCameraIdentity)cameraMixedWarning=true;
+    if(identity)lastCameraIdentity=identity;
+    track.addEventListener?.('ended',()=>{if(track===camTrack&&session===cameraSession){stopCam();cameraNotice='Camera đã ngắt kết nối. Chọn camera rồi bật lại.';updateCameraControls();}});
+    torchRequested=null;torchBusy=false;
     exposureLocked=false;whiteBalanceLocked=false;exposureBusy=false;exposureAttempted=false;
     exposureAutoDisabled=false;exposureStartedAt=Date.now();lightLast=null;lightStableCount=0;
     liveLighting=null;capturedLighting=null;badLightWhileLocked=0;lastRecoveryAt=0;
@@ -1094,22 +1286,29 @@ async function toggleCam(){
     timer=setInterval(tick,120);
     $('btnCam').textContent='⏹ Tắt camera';updateAeControls();updateSteps();
     setCamQuality('Đang chờ camera ổn định...');
+    void refreshCameraDevices();
+    return true;
   }catch(e){
     if(session===cameraSession){
       if(stream)stream.getTracks().forEach(t=>t.stop());
       else if(opened)opened.getTracks().forEach(t=>t.stop());
-      stream=null;camTrack=null;updateExposureButton();
+      stream=null;camTrack=null;window._vid=null;torchRequested=null;updateExposureButton();
       setExposureStatus('Chưa thể sử dụng khóa sáng','warn');
-      $('camMsg').textContent='❌ Không mở được camera ('+e.message+'). Cần cấp quyền camera và mở trang qua https hoặc localhost.';
+      cameraNotice='Không mở được camera: '+(e.message||e.name||'thiết bị không khả dụng');
+      $('camMsg').textContent='❌ '+cameraNotice+'. Kiểm tra quyền camera, chọn webcam khác hoặc mở qua HTTPS.';
+      void refreshCameraDevices();
     }
+    return false;
   }finally{
-    if(session===cameraSession){cameraOpening=false;$('btnCam').disabled=false;}
+    if(session===cameraSession){cameraOpening=false;$('btnCam').disabled=false;updateCameraControls();}
   }
 }
 function stopCam(){
   cameraSession++;cameraOpening=false;
   if(timer)clearInterval(timer);timer=null;
+  if(window._vid){try{window._vid.pause();window._vid.srcObject=null;}catch(e){}}
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;camTrack=null;window._vid=null;
+  torchRequested=null;torchBusy=false;cameraNotice='';
   frozen=false;capFrames=null;exposureLocked=false;whiteBalanceLocked=false;
   exposureBusy=false;exposureAttempted=false;exposureAutoDisabled=false;
   exposureModeApplied=null;whiteBalanceModeApplied=null;lightLast=null;lightStableCount=0;
@@ -1122,7 +1321,7 @@ function stopCam(){
   updateScanProfile();
   $('btnCam').textContent='▶ Bật camera';$('btnCam').disabled=false;
   $('liveBtns').hidden=false;$('confBtns').hidden=true;$('sGr').disabled=false;
-  updateAeControls();setCamQuality('Chưa có tín hiệu camera');
+  updateAeControls();setCamQuality('Chưa có tín hiệu camera');updateCameraControls();
   setExposureStatus(isOutdoor()?'☀ Ngoài trời: tự thích ứng phơi sáng nếu thiết bị hỗ trợ.':'🔒 Tự khóa khi ánh sáng phù hợp (nếu thiết bị hỗ trợ)');
 }
 function histMed(h,n){let a=0;for(let v=0;v<256;v++){a+=h[v];if(a>=n/2)return v;}return 0;}
@@ -1173,10 +1372,14 @@ function drawGuide(ctx,x0,y0,S,c,samples){
   ctx.restore();
 }
 function tick(){
-  const v=window._vid,cv=$('cv');if(!v||!v.videoWidth||frozen)return;
-  const W=v.videoWidth,H=v.videoHeight;
-  if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;resetTemporal();}
-  const ctx=cv.getContext('2d',{willReadFrequently:true});ctx.drawImage(v,0,0,W,H);
+  const v=window._vid,cv=$('cv');if(!v||!v.videoWidth||!v.videoHeight||frozen)return;
+  const [W,H]=cameraFrameSize(v);
+  if(cv.width!==W||cv.height!==H){
+    invalidateCameraFrame('Khung camera vừa đổi hướng/kích thước. Căn lại 9 ô trước khi chụp.');
+    cv.width=W;cv.height=H;
+  }
+  cv.style.aspectRatio=W+' / '+H;
+  const ctx=cv.getContext('2d',{willReadFrequently:true});drawCameraFrame(ctx,v,W,H);
   const S=Math.min(W,H)*gridSize,x0=(W-S)/2,y0=(H-S)/2,c=S/3;
   const samples=[];
   try{
@@ -1290,6 +1493,7 @@ function renderMini(){
     d.title='Ô '+(i+1)+': '+(VN[detected[i]]||detected[i])+(blocked?' (cần chụp lại)':uncertain?' (cần kiểm tra)':'')+(reason?' · '+reason:'');
     d.setAttribute('aria-label',d.title);d.dataset.quality=isOutdoor()&&(blocked||uncertain)?(blocked?'!':'?'):'';
   });
+  updateCameraControls();
 }
 function cycle(i){
   if(!frozen||i===4)return;
@@ -1306,7 +1510,7 @@ function shot(automatic=false){
   }
   if(stableFrames<stableRequired()||(isOutdoor()&&Date.now()-aeLastAdjustmentAt<1000)){$('camMsg').textContent='⚠️ Hãy giữ Rubik đứng yên và chờ báo “Khung hình ổn định” trước khi chụp.';return;}
   captureOrigin=lastRawRGB?.map(rgb=>rgb.slice())||null;
-  capFrames=[];autoShotAfter=Date.now()+2500;$('liveBtns').hidden=true;$('camMsg').textContent=`📸 ${automatic?'Tự chụp':'Đang chụp'} ${captureCount()} khung hình, giữ nguyên vị trí...`;
+  capFrames=[];autoShotAfter=Date.now()+2500;$('liveBtns').hidden=true;updateCameraControls();$('camMsg').textContent=`📸 ${automatic?'Tự chụp':'Đang chụp'} ${captureCount()} khung hình, giữ nguyên vị trí...`;
 }
 function retake(){
   frozen=false;capFrames=null;captureOrigin=null;centerWarning=false;centerAccepted=false;capturedLighting=null;liveLighting=null;autoShotAfter=Date.now()+1400;shotReasons.fill('');
@@ -1314,7 +1518,7 @@ function retake(){
   if(isOutdoor())$('outdoorQuality').textContent=stream?'Đang chờ mặt mới ổn định...':'Bật camera để đánh giá từng ô.';
   $('liveBtns').hidden=false;$('confBtns').hidden=true;$('sGr').disabled=false;
   setCamQuality(stream?'Đang chờ khung hình ổn định...':'Chưa có tín hiệu camera');
-  updateSteps();
+  updateSteps();updateCameraControls();
 }
 function confirmFace(){
   if(!frozen)return;
@@ -1656,7 +1860,7 @@ function initTune(){
     if(x<12||y<12||x>cv.width-12||y>cv.height-12)return;
     // Lấy mẫu từ video gốc không có vạch kẻ để tránh làm lệch cân bằng trắng.
     const b=document.createElement('canvas');b.width=cv.width;b.height=cv.height;
-    const ctx=b.getContext('2d',{willReadFrequently:true});ctx.drawImage(window._vid,0,0,b.width,b.height);
+    const ctx=b.getContext('2d',{willReadFrequently:true});drawCameraFrame(ctx,window._vid,b.width,b.height);
     const pixels=ctx.getImageData(x-8,y-8,16,16).data;
     if(isOutdoor()&&(frozen||capFrames)){ $('camMsg').textContent='Chụp lại mặt trước khi cân bằng trắng.';return;}
     const q=isOutdoor()?RubikOutdoor.patch(pixels):null;
@@ -1794,7 +1998,7 @@ function applyOrientation(c){
     if(rawQuality[fi]){const old=rawQuality[fi].slice();rawQuality[fi]=Array.from({length:9},(_,i)=>old[map(i)]);}
   }}fixInfo=null;clearSugg();refresh();
 }
-window.onload=()=>{RubikPlayer.init();init();setMode('cam');restoreProgress();progressReady=true;initWorker();};
+window.onload=()=>{RubikPlayer.init();init();setMode('cam');restoreProgress();progressReady=true;initCameraTools();initWorker();};
 </script>
 
 </body>

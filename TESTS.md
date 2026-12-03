@@ -9,3 +9,9 @@
 - `node tests/outdoor.test.cjs`: 20 assertion đạt (ánh sáng bình thường, một ô bị cháy trắng, một ô tối, chói và tối đồng thời, phản chiếu cục bộ, vùng mẫu không đều, màu bão hòa, chuyển động, giới hạn phơi sáng và cân bằng trắng).
 - Chromium headless với luồng camera Canvas mô phỏng 640×480: từ chối chụp khi riêng một ô bị cháy sáng; đánh dấu đúng vị trí; phát lệnh giảm EV trên track giả lập có API hỗ trợ; phát hiện ô tối; hủy lần lấy mẫu nếu xuất hiện vùng chói trong quá trình chụp. Quét tự động đủ 6 mặt với mức sáng khác nhau và xác nhận thủ công từng mặt. Kết quả 54/54 ô khớp trạng thái Rubik xáo trộn đã biết, hợp lệ về cấu trúc; thuật toán học giải đưa trạng thái về khối đã giải. Kiểm tra khôi phục cấu hình/dữ liệu qua storage mô phỏng, chuyển lại Trong nhà (12 khung) và bố cục mobile 390×844; không có lỗi JavaScript ở các bước đã thử.
 - Kiểm thử dùng ảnh tổng hợp, track và storage giả lập; chưa dùng camera vật lý, ánh nắng thực, CDN hoặc máy chủ GitHub Pages. Không suy diễn tỷ lệ chính xác ngoài trời từ ca thử mô phỏng.
+
+## V2.2 — camera switching
+
+- Inline JavaScript syntax checked.
+- 17 simulated checks: default rear preference; explicit front camera; explicit webcam; camera starts; device options; switch rear to front and release old stream; confirmed scan data preserved; switch blocked during confirmation; switch blocked during capture; torch enabled; exposure update preserves torch; torch disabled; 90 degree rotation swaps sampling dimensions; rotated pixel transform; switch front to rear; restore prior camera after failure; stop preserves confirmation.
+- Mock MediaDevices/MediaStreamTrack and DOM: no physical iPhone/Android/webcam, real torch, or visual landscape browser testing. Existing Outdoor and solver code retained; previous test counts apply to V2.1, not a new end-to-end physical test.
