@@ -106,6 +106,84 @@ function fitGrid(candidates,w,h){
  }
  return best;
 }
+
+// V3.2: find independently projected, non-overlapping nine-sticker planes.
+// Each accepted hypothesis must contain nine distinct observed stickers.
+function fitGrids(candidates,w,h,minScore=.56){
+ const ps=candidates.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.size>0&&p.prob>=.35).sort((a,b)=>b.prob-a.prob).slice(0,54);
+ if(ps.length<9)return [];
+ const hypotheses=[];
+ for(const center of ps){
+  const near=ps.filter(p=>p!==center&&p.size/center.size>.43&&p.size/center.size<2.3&&distance(p,center)>center.size*.58&&distance(p,center)<center.size*2.5).sort((a,b)=>distance(a,center)-distance(b,center)).slice(0,12);
+  for(const r of near)for(const d of near){
+   if(r===d)continue;
+   const vx={x:r.x-center.x,y:r.y-center.y},vy={x:d.x-center.x,y:d.y-center.y},lx=hypot(vx.x,vx.y),ly=hypot(vy.x,vy.y),cell=(lx+ly)/2;
+   const cross=(vx.x*vy.y-vx.y*vy.x)/(lx*ly),dot=(vx.x*vy.x+vx.y*vy.y)/(lx*ly);
+   // Screen ordering, positive handedness; no reflections.
+   if(vx.x/lx<.25||vy.y/ly<.25||cross<.46||Math.abs(dot)>.88||lx/ly<.36||lx/ly>2.8)continue;
+   const found=Array(9).fill(null),used=new Set([center,r,d]);found[4]=center;found[5]=r;found[7]=d;
+   let error=0,valid=true;
+   for(let j=-1;j<=1&&valid;j++)for(let i=-1;i<=1;i++){
+    const k=(j+1)*3+i+1;if(found[k])continue;
+    const x=center.x+i*vx.x+j*vy.x,y=center.y+i*vx.y+j*vy.y;
+    let best=null,e=Math.min(lx,ly)*.52;
+    for(const p of ps){
+     if(used.has(p)||p.size/center.size<.39||p.size/center.size>2.45)continue;
+     const dist=hypot(p.x-x,p.y-y);if(dist<e){best=p;e=dist;}
+    }
+    if(!best){valid=false;break;}found[k]=best;used.add(best);error+=e/cell;
+   }
+   if(!valid)continue;
+   const map=transform([found[0],found[2],found[8],found[6]]);if(!map)continue;
+   const corners=[[0,0],[3,0],[3,3],[0,3]].map(([u,v])=>point(map,u,v));
+   if(!corners.every(p=>inside(p,w,h)))continue;
+   let convex=true,area=0;
+   for(let i=0;i<4;i++){
+    const a=corners[i],b=corners[(i+1)%4],c=corners[(i+2)%4];
+    if((b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x)<=0)convex=false;
+    area+=a.x*b.y-a.y*b.x;
+   }
+   if(!convex||area<120)continue;
+   let residual=0,shape=true;
+   for(let i=0;i<9;i++){
+    const u=i%3+.5,v=(i/3|0)+.5,p=found[i],q=point(map,u,v);
+    const a=point(map,u-.5,v),b=point(map,u+.5,v),c=point(map,u,v-.5),d=point(map,u,v+.5);
+    const dx=distance(a,b),dy=distance(c,d),local=(dx+dy)/2;
+    const e=distance(p,q)/Math.min(dx,dy);
+    if(!Number.isFinite(e)||Math.min(dx,dy)<4||e>.24||p.size/local<.32||p.size/local>1.55){shape=false;break;}
+    residual+=e;
+   }
+   if(!shape)continue;
+   const mean=found.reduce((s,p)=>s+p.prob,0)/9;
+   const align=(vx.x/lx+vy.y/ly)/2;
+   const score=mean-.18*error/9-.85*residual/9+.05*align;
+   if(score<minScore||minScore<.56&&(error/9>.16||residual/9>.10))continue;
+   hypotheses.push({map,score,cell,area:area/2,align,indices:found.map(p=>ps.indexOf(p)),centers:found.map(p=>({x:p.x,y:p.y})),stickers:found.map(p=>({color:p.color||null,confidence:p.prob}))});
+  }
+ }
+ // Same plane can have two possible 90-degree orientations. Keep the
+ // screen-aligned one; mark near-tied ordering so the caller can require care.
+ hypotheses.sort((a,b)=>b.score-a.score);
+ const selected=[];
+ for(const h of hypotheses){
+  const duplicate=selected.find(s=>h.indices.some(i=>s.indices.includes(i)));
+  if(duplicate){
+   if(h.indices.every(i=>duplicate.indices.includes(i))&&h.indices[5]!==duplicate.indices[5]&&Math.abs(h.align-duplicate.align)<.12)duplicate.orientationAmbiguous=true;
+   continue;
+  }
+  selected.push(h);if(selected.length===3)break;
+ }
+ return selected.map(({indices,...face})=>face);
+}
+function detectFaces(image,model){
+ if(!model||!Array.isArray(model.weights)||model.weights.length!==7)return [];
+ const ps=proposals(image).map(p=>({...p,prob:probability(p,model)})).filter(p=>p.prob>=model.threshold);
+ const multi=fitGrids(ps,image.width,image.height,.43);
+ const single=fitGrid(ps,image.width,image.height);
+ if(single&&!multi.some(f=>f.centers.filter(p=>single.centers.some(q=>distance(p,q)<2)).length>0))multi.unshift(single);
+ return multi.slice(0,3);
+}
+
 function compatible(a,b){
  if(!a||!b)return false;
  const p=point(a,1.5,1.5),q=point(b,1.5,1.5);
@@ -134,5 +212,5 @@ function sample(image,map,outdoor){
  }
  return all;
 }
-return {proposals,probability,transform,point,scaleMap,detect,fitGrid,compatible,sample};
+return {proposals,probability,transform,point,scaleMap,detect,fitGrid,fitGrids,detectFaces,compatible,sample};
 });

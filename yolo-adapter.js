@@ -39,7 +39,7 @@ function decode(output,p,threshold=.45){
  const selected=[];
  for(const b of boxes.sort((a,b)=>b.prob-a.prob).slice(0,500)){
   if(selected.every(a=>iou(a,b)<.35))selected.push(b);
-  if(selected.length>=32)break;
+  if(selected.length>=54)break;
  }
  return selected;
 }
@@ -49,7 +49,7 @@ async function infer(session,ort,image,G){
  try{
   outputs=await session.run({[session.inputNames[0]]:input});
   const out=outputs[session.outputNames[0]],boxes=decode(out,p);
-  return G.fitGrid(boxes,image.width,image.height);
+  return G.fitGrids(boxes,image.width,image.height);
  }finally{input.dispose?.();if(outputs)for(const t of Object.values(outputs))t.dispose?.();}
 }
 return {preprocess,decode,infer,COLORS};

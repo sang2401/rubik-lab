@@ -1,6 +1,6 @@
 /* V3.1 hybrid inference. Frames remain on the device. */
 'use strict';
-importScripts('outdoor.js?v=2.5','grid-model.js?v=3.0','grid-auto.js?v=3.1','grid-track.js?v=3.1','yolo-adapter.js?v=3.1');
+importScripts('outdoor.js?v=2.5','grid-model.js?v=3.0','grid-auto.js?v=3.2','grid-track.js?v=3.2','yolo-adapter.js?v=3.2');
 const engine=RubikTrack.create(RubikGrid,RubikOutdoor,RubikGridModel);
 let session=null,lastYolo=0,queue=Promise.resolve(),runtimeLoaded=false;
 const cdn='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
@@ -29,7 +29,7 @@ async function handle(m){
   catch(e){modelError=String(e?.message||e);await unload();}
   lastYolo=Date.now();
  }
- const result=engine.process(image,external);
+ const result=engine.process(image,external,{expected:m.expected,capturing:m.capturing===true});
  return {...result,modelReady:!!session,modelError};
 }
 self.onmessage=e=>{

@@ -30,9 +30,9 @@ function create(workerFactory,onFailure=()=>{}){
  async function load(buffer){loaded=false;const r=await request('load',{buffer},[buffer],90000);loaded=r?.kind==='loaded';return loaded;}
  async function unload(){loaded=false;if(worker)await request('unload');}
  function reset(){epoch++;if(worker)void request('reset').catch(()=>{});}
- async function frame(image){
+ async function frame(image,options={}){
   const e=epoch,buffer=image.data.buffer;
-  const r=await request('frame',{width:image.width,height:image.height,buffer},[buffer],6000);
+  const r=await request('frame',{width:image.width,height:image.height,buffer,expected:options.expected||null,capturing:!!options.capturing},[buffer],6000);
   if(e!==epoch)return null;
   if(r.modelError)loaded=false;
   return r;

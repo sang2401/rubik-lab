@@ -115,41 +115,83 @@ function blur(im,map,G){
  scores.sort((a,b)=>a-b);const score=scores[scores.length>>1];
  return {kind:score<.31?'blur':'sharp',score,edges:scores.length};
 }
+// Center colors are used only to select a face, never to overwrite confirmed colors.
+function centerColor(rgb){
+ const [r,g,b]=rgb.map(v=>v/255),hi=Math.max(r,g,b),lo=Math.min(r,g,b),d=hi-lo,s=hi?d/hi:0;
+ if(hi<.18)return null;
+ if(s<.25)return hi>.30?'W':null;
+ if(s<.32)return null;
+ let h=0;if(d){h=hi===r?(g-b)/d:hi===g?2+(b-r)/d:4+(r-g)/d;h=(h*60+360)%360;}
+ return h<14||h>=341?'R':h<42?'O':h<79?'Y':h<177?'G':'B';
+}
+function selectFace(faces,image,G,O,expected,prior=null,strict=false){
+ const candidates=[];
+ for(const face of faces.slice(0,3)){
+  try{
+   const samples=G.sample(image,face.map,O),center=samples[4],rgbColor=centerColor(center.rgb),ai=face.stickers?.[4];
+   const reliable=!center.blocking&&!center.severeDark&&!center.severeGlare;
+   const aiColor=ai?.confidence>=.75?ai.color:null;
+   const match=!!expected&&reliable&&(rgbColor===expected||(!rgbColor&&aiColor===expected))&&(!aiColor||aiColor===expected);
+   candidates.push({...face,samples,centerColor:rgbColor,match});
+  }catch(e){/* incomplete/out-of-frame face rejected */}
+ }
+ const outlines=candidates.map(f=>({map:f.map,color:f.centerColor,match:f.match}));
+ if(!candidates.length)return {kind:'lost',faces:outlines};
+ const matching=candidates.filter(f=>f.match&&!f.orientationAmbiguous);
+ let chosen=null;
+ if(matching.length===1)chosen=matching[0];
+ else if(matching.length>1&&prior){const close=matching.filter(f=>G.compatible(prior,f.map));if(close.length===1)chosen=close[0];}
+ else if(candidates.length===1&&!strict&&!candidates[0].orientationAmbiguous)chosen=candidates[0];
+ if(!chosen)return {kind:'choose',faces:outlines,reason:matching.length>1?'ambiguous':'center-or-orientation'};
+ if(strict&&prior&&!G.compatible(prior,chosen.map))return {kind:'choose',faces:outlines,reason:'face-changed'};
+ return {kind:'ok',chosen,faces:outlines};
+}
 function create(G,O,model){
- let previous=null,map=null,age=0,sinceDetect=0,frameCount=0,failed=0;
- function reset(){previous=null;map=null;age=0;sinceDetect=0;frameCount=0;failed=0;}
- function process(image,external=null){
-  const small=resize(image,176),g=gray(small);frameCount++;
-  let located=null,source='none';
-  const compatibleSize=previous&&previous.width===g.width&&previous.height===g.height;
-  if(!compatibleSize){previous=null;map=null;age=0;sinceDetect=0;}
+ let previous=null,map=null,age=0,sinceDetect=0,failed=0,expectedLast=null,multiSeen=false;
+ function reset(){previous=null;map=null;age=0;sinceDetect=0;failed=0;expectedLast=null;multiSeen=false;}
+ function process(image,external=null,options={}){
+  const expected=options.expected||null;
+  if(expected!==expectedLast){reset();expectedLast=expected;}
+  const small=resize(image,176),g=gray(small);
+  if(!previous||previous.width!==g.width||previous.height!==g.height){previous=null;map=null;age=0;sinceDetect=0;}
+  const scale=f=>({...f,map:G.scaleMap(f.map,image.width/small.width,image.height/small.height)});
+  const prior=map?scale({map}).map:null;
   const tracked=map&&age<8?track(previous,g,map,G):null;
-  if(external){
-   located=G.scaleMap(external.map,small.width/image.width,small.height/image.height);source='yolo';age=0;sinceDetect=0;failed=0;
-   if(tracked&&!G.compatible(tracked.map,located)){reset();return {kind:'lost',reason:'disagreement'};}
-  }
-  if(!located&&(!tracked||sinceDetect>=3)){
-   let found=G.detect(small,model);
-   // Second scale only when needed; preserve model + nine-region checks.
-   if(!found&&(!tracked||failed>=2)){
-    const alt=resize(image,208);
-    if(alt.width!==small.width||alt.height!==small.height){
-     const altFound=G.detect(alt,model);
-     if(altFound)found={...altFound,map:G.scaleMap(altFound.map,small.width/alt.width,small.height/alt.height)};
-    }
+  let found=[],source='none';
+  if(Array.isArray(external)&&external.length){found=external;source='yolo';}
+  else if(external?.map){found=[external];source='yolo';}
+  if(!found.length&&(!tracked||sinceDetect>=2)){
+   found=G.detectFaces(small,model).map(scale);source='detect';
+   if(!found.length&&(!tracked||failed>=2)){
+    const alt=resize(image,288);
+    if(alt.width!==small.width||alt.height!==small.height)found=G.detectFaces(alt,model).map(f=>({...f,map:G.scaleMap(f.map,image.width/alt.width,image.height/alt.height)}));
    }
-   if(found&&(!tracked||G.compatible(tracked.map,found.map))){
-    located=found.map;source='detect';age=0;sinceDetect=0;failed=0;
-   }else if(tracked&&!found){failed++;}
-   // Disagreement is not a safe tracking result.
-   else if(found&&tracked){reset();return {kind:'lost',reason:'disagreement'};}
+   if(!found.length)failed++;
   }
-  if(!located&&tracked&&age<8){located=tracked.map;source='track';age++;sinceDetect++;}
-  if(!located){previous=null;map=null;age=0;sinceDetect=0;return {kind:'lost',reason:'no-grid'};}
-  previous=g;map=located;
-  const full=G.scaleMap(located,image.width/small.width,image.height/small.height),quality=blur(g,located,G);
-  if(quality.kind==='blur')return {kind:'blur',map:full,quality,source};
-  return {kind:'ok',map:full,source,quality,stickers:source==='yolo'?external.stickers:null,samples:G.sample(image,full,O)};
+  if(found.length){
+   multiSeen=found.length>1;
+   const selection=selectFace(found,image,G,O,expected,prior,!!options.capturing);
+   if(selection.kind!=='ok'){
+    previous=null;map=null;age=0;sinceDetect=0;return selection;
+   }
+   const selected=selection.chosen,located=G.scaleMap(selected.map,small.width/image.width,small.height/image.height);
+   // A changed face is never merged into a capture; UI also checks geometry.
+   if(tracked&&!G.compatible(tracked.map,located)&&options.capturing){reset();return {kind:'lost',reason:'disagreement',faces:selection.faces};}
+   previous=g;map=located;age=0;sinceDetect=0;failed=0;
+   const quality=blur(g,located,G);
+   if(quality.kind==='blur')return {kind:'blur',map:selected.map,quality,source,faces:selection.faces};
+   return {kind:'ok',map:selected.map,source,quality,stickers:source==='yolo'?selected.stickers:null,samples:selected.samples,faces:selection.faces};
+  }
+  if(tracked&&age<8){
+   const full=scale(tracked).map;
+   const sel=selectFace([{map:full}],image,G,O,expected,prior,multiSeen||!!options.capturing);
+   if(sel.kind!=='ok'){reset();return sel;}
+   previous=g;map=tracked.map;age++;sinceDetect++;
+   const quality=blur(g,map,G);
+   if(quality.kind==='blur')return {kind:'blur',map:full,quality,source:'track',faces:sel.faces};
+   return {kind:'ok',map:full,source:'track',quality,samples:sel.chosen.samples,faces:sel.faces};
+  }
+  previous=null;map=null;age=0;sinceDetect=0;return {kind:'lost',reason:'no-grid',faces:[]};
  }
  return {process,reset};
 }
@@ -158,5 +200,5 @@ function fixedBlur(image,grid,G){
  const map=G.transform([{x:x+c*.5,y:y+c*.5},{x:x+c*2.5,y:y+c*.5},{x:x+c*2.5,y:y+c*2.5},{x:x+c*.5,y:y+c*2.5}]);
  return map?blur(g,map,G):{kind:'unknown'};
 }
-return {resize,gray,track,blur,create,fixedBlur};
+return {resize,gray,track,blur,create,fixedBlur,centerColor,selectFace};
 });

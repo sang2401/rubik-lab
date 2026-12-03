@@ -64,3 +64,7 @@ Nine integration checks passed using a synthetic held-out face and simulated DOM
 ## V3.1.1 — Auto Load simulated tests
 
 12 checks passed with injected browser API mocks: default off, persistent opt-in, opt-out, download/cache, cache restoration without network, corrupt cache replacement, integrity rejection, cancellation before request, cancellation during fetch, quota failure fallback, wrong byte count rejection, HTTP error. Inline page script syntax and static DOM IDs checked. These tests use simulated network/cache and AbortController, not live ONNX inference or browser IndexedDB. Actual model download, runtime initialization, Safari/iPhone and camera behavior remain to be tested.
+
+## V3.2 Multi-Face synthetic checks
+
+Run `node tests/multi-face.cjs`. 12 checks passed using simulated sticker candidates and rendered affine cube faces: three distinct planes, no mixing, two planes, incomplete grid rejection, center-color selection for three faces, missing expected color, capture switch rejection, ambiguous orientation rejection, two rendered side faces via the light detector, and the previous 48-scene synthetic regression (26/36 positive scenes detected, 0/12 negative scenes detected). Page syntax, static DOM IDs and propagation of expected color/capture flag to mock worker also passed. Three-face test injects simulated YOLO-like candidates, not real ONNX predictions. Light detector found two of the three rendered faces. Real photos, screen photos, camera performance and actual ONNX execution not verified.
