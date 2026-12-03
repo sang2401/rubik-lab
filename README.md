@@ -1,12 +1,18 @@
-# RUBIK LAB V2.3 — Smart Camera, quét và học giải Rubik 3×3
+# RUBIK LAB V2.3.1 — Smart Camera, quét và học giải Rubik 3×3
 
 Phiên bản nâng cấp từ RUBIK LAB gốc, chạy hoàn toàn trên trình duyệt. Giữ phần quét 6 mặt, lấy mẫu nhiều khung hình, cân bằng trắng, hiệu chỉnh phơi sáng, phân bổ Hungarian và kiểm tra cấu trúc vật lý.
+
+## Sửa lỗi tự mở video toàn màn hình (V2.3.1)
+
+- Không gắn thẻ video vào giao diện, đặt playsinline/webkit-playsinline và tắt điều khiển video. Canvas xem trước cố định trong khung quét, vẽ bằng requestAnimationFrame và bỏ khung trùng. Canvas phân tích độc lập; không đọc pixel trên canvas xem trước. Mục tiêu 30 FPS, không bảo đảm trên mọi thiết bị.
+- FPS hiển thị tính theo số khung vẽ thực; FPS quét đo riêng. Nếu callback video không cập nhật khi video không được gắn DOM, dùng media time làm phương án thay thế. Giữ Smart Scan, xoay, chọn camera và ảnh đóng băng khi chụp.
+- Chưa thử trên điện thoại/trình duyệt thực báo lỗi toàn màn hình.
 
 ## Smart Camera (V2.3)
 
 - Một chế độ Smart Scan thay hai nút Trong nhà/Ngoài trời; luôn kiểm tra chói/tối trên từng ô bằng 9 vùng mẫu. Tự chọn 12 khung khi ánh sáng tốt, 16 khi khó; giữ chế độ thận trọng đến khi có 6 mẫu sạch liên tiếp. Khung chói nặng vẫn bị chặn.
-- Video HTML5 hiển thị trực tiếp (yêu cầu camera 30 FPS), riêng canvas chỉ vẽ lưới. Nhận diện dùng canvas tối đa 480 px cạnh dài, đọc vùng lưới một lần mỗi mẫu, tự điều tiết nhịp xử lý theo chi phí (mục tiêu 10–15 mẫu/s; máy yếu có thể thấp hơn). Không còn lọc RGB toàn khung trên luồng chính. Video xem trước có chỉnh tone CSS nhẹ; hiệu chỉnh cân bằng trắng và làm mịn theo thời gian áp dụng cho dữ liệu màu.
-- FPS camera đo bằng callback khung hình hoặc thống kê playback khi trình duyệt hỗ trợ; nếu không, hiển thị mức thiết bị báo, có ký hiệu ~. FPS quét đo riêng từ các lần xử lý. FPS thực phụ thuộc camera, CPU, trình duyệt và ánh sáng.
+- Video nguồn yêu cầu camera 30 FPS; từ V2.3.1 xem trước qua canvas độc lập với canvas vẽ lưới. Nhận diện dùng canvas tối đa 480 px cạnh dài, đọc vùng lưới một lần mỗi mẫu, tự điều tiết nhịp xử lý theo chi phí (mục tiêu 10–15 mẫu/s; máy yếu có thể thấp hơn). Không còn lọc RGB toàn khung trên luồng chính. Video xem trước có chỉnh tone CSS nhẹ; hiệu chỉnh cân bằng trắng và làm mịn theo thời gian áp dụng cho dữ liệu màu.
+- FPS hiển thị đo từ số khung vẽ thực; FPS quét đo riêng từ các lần xử lý. FPS thực phụ thuộc camera, CPU, trình duyệt và ánh sáng.
 - Tự chụp là tùy chọn (mặc định tắt ở lần đầu; giữ lựa chọn đã lưu). Camera phải có khung mới, đủ ổn định, đủ sáng. Chụp xong giữ ảnh cuối và vẫn yêu cầu xác nhận. Giải nhanh, Học giải, 3D, camera trước/sau, xoay và torch giữ nguyên.
 - Không thêm HDR, quét bù ô thiếu hoặc nhận diện biên tự động trong bản này.
 

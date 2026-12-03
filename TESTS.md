@@ -24,3 +24,8 @@
 
 - 10 additional simulated checks passed: frame callback; nonblocking difficult light; 16-frame start and completion; no premature freeze; clear-light 12-frame recovery; motion cancellation; optional auto capture; presented-frame FPS calculation; observer cancellation.
 - Total V2.3 simulated checks: 36 (11 helper + 15 integration + 10 additional); not a physical performance benchmark.
+
+## V2.3.1 — inline camera preview hotfix
+
+- 14 mock-media / DOM checks: video detached, fixed preview canvas; detached video starts; no native player mounted, inline flags set; preview independently draws ~30 frames/s in simulation; no preview pixel reads; display FPS measured from paint count; duplicate frame not painted; frame callback available; stale detached callback falls back to media time; capture starts; freeze hides only preview canvas; freeze halts preview drawing; retake resumes preview; retains scanned face; rotation matches canvas dimensions; stop cancels preview and preserves progress.
+- Syntax checked. Not a real Safari/Android/in-app browser fullscreen reproduction or physical FPS test.

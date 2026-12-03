@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUBIK LAB V2.3 — Smart Camera &amp; Học giải 3D</title>
+<title>RUBIK LAB V2.3.1 — Smart Camera &amp; Học giải 3D</title>
 <style>
 /* Rubik Lab — desktop-first layout inspired by the supplied reference */
 :root{color-scheme:light;--ink:#22354c;--muted:#77879b;--blue:#1979d6;--blue-deep:#1264b8;--line:#e3eaf3;--shadow:0 12px 35px rgba(50,83,123,.10),0 3px 10px rgba(55,81,122,.055);--tile:clamp(27px,3.02vw,43px)}
@@ -199,15 +199,21 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
   .right{padding:10px 13px}
 }
 .resume-note{padding:5px 8px;background:#e9f8ef;border:1px solid #bce8ca;color:#126a43;font-size:10.5px;line-height:1.35;border-radius:7px}
+/* Critical preview layout is inline, so a cached external stylesheet cannot enlarge the camera. */
+#cameraView{position:relative;overflow:hidden;isolation:isolate;min-width:0}
+#cameraPreview{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:0}
+#cameraView #cv{position:relative;z-index:1;object-fit:contain}
+#cameraView.camera-live{background:#172b3b}
+#cameraView.camera-live #cv{background:transparent!important}
 </style>
-<link rel="stylesheet" href="v2.css?v=2.3">
+<link rel="stylesheet" href="v2.css?v=2.3.1">
 </head>
 <body>
 <div class="card"><div class="main">
 
 <!-- LEFT: Camera / manual paint controls -->
 <aside class="left" aria-label="Bảng điều khiển Rubik">
-  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V2.3 · Smart</span></div>
+  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V2.3.1 · Smart</span></div>
   <div class="resume-note" id="resumeNotice" hidden aria-live="polite"></div>
   <div class="tabs" role="group" aria-label="Chế độ nhập màu">
     <button class="tab" id="tabPaint" type="button" onclick="setMode('paint')">🎨 Tô màu</button>
@@ -220,13 +226,13 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
   </div>
 
   <div class="box" id="camTool">
-    <div class="camView" id="cameraView"><canvas id="cv" class="cv" aria-label="Hình ảnh camera và khung quét 3 nhân 3"></canvas><div class="camera-corner" aria-hidden="true"></div></div>
+    <div class="camView" id="cameraView"><canvas id="cameraPreview" hidden aria-hidden="true"></canvas><canvas id="cv" class="cv" aria-label="Hình ảnh camera và khung quét 3 nhân 3"></canvas><div class="camera-corner" aria-hidden="true"></div></div>
     <div class="camera-tools" aria-label="Điều khiển camera">
       <div class="camera-tools-row"><button class="btn green" id="btnCam" type="button" onclick="toggleCam()">▶ Bật camera</button><button class="btn blue" id="btnFlipCam" type="button" onclick="flipCamera()">⇄ Đổi cam</button></div>
       <label class="camera-device-label" for="cameraDevice">Camera đang chọn</label>
       <select id="cameraDevice" onchange="changeCamera(this.value)" aria-label="Chọn camera trước, sau hoặc webcam"><option value="auto">Tự động · ưu tiên camera sau</option><option value="rear">Camera sau</option><option value="front">Camera trước</option></select>
       <div class="camera-tools-row"><button class="btn gray" id="btnRotateCam" type="button" onclick="rotateCamera()" disabled>↻ Xoay ảnh 90°</button><button class="btn gray" id="btnTorch" type="button" onclick="toggleTorch()" aria-pressed="false" disabled>🔦 Đèn pin</button></div>
-      <div class="camera-fps" id="cameraFps">Camera — FPS · Quét — FPS</div>
+      <div class="camera-fps" id="cameraFps">Hiển thị — FPS · Quét — FPS</div>
       <div class="camera-note" id="cameraNote" aria-live="polite">Bật camera để nhận diện thiết bị và khả năng bật đèn.</div>
       <div class="camera-note camera-warning" id="cameraWarning" hidden></div>
     </div>
@@ -298,7 +304,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="v2-speed"><label for="v2Speed">Tốc độ</label><input id="v2Speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="v2SpeedVal">1.0×</b></div>
     <div class="v2-moves" id="v2Moves" aria-label="Danh sách bước xoay"></div>
     <div class="v2-note">Giữ quy ước mặt ban đầu: U trên, R phải, F trước, D dưới, L trái, B sau. Đổi góc xem không làm thay đổi ký hiệu. Chế độ học bắt đầu từ mặt U (trắng mặc định). Không có camera theo dõi việc xoay thật sau khi quét.</div>
-    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V2.3</div>
+    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V2.3.1</div>
   </div>
 </section>
 
@@ -557,7 +563,7 @@ function previewLUT(){
   toneLUT=[0,1,2].map(k=>Float32Array.from({length:256},(_,x)=>clampRGB((x*gain[k]*expo*aeSoftwareGain-128)*contrast+128)));
   return toneLUT;
 }
-// Live video is composited by the browser; canvas is a transparent guide only.
+// The separate preview canvas displays video; this canvas draws the guide only.
 function redrawCameraNow(){
  if(frozen||!stream||!window._vid)return;
  syncVideoLayout();
@@ -1185,28 +1191,52 @@ function drawCameraFrame(ctx,v,w,h){
   ctx.drawImage(v,-dw/2,-dh/2,dw,dh);ctx.restore();
 }
 let analysisCanvas=null,analysisContext=null,smartLastSampleAt=0,smartLastFrameKey=null;
-let videoFrameHandle=null,videoFrameCount=null,videoFrameSerial=0,videoLastPresented=0,smartScanCount=0;
-let smartFpsAt=0,smartScanBase=0,smartVideoBase=null,smartVideoMetric='';
+let videoFrameHandle=null,videoFrameCount=null,videoFrameSerial=0,videoFrameObservedAt=0,smartScanCount=0;
+let previewRaf=null,previewFrames=0,previewLastKey=null,previewLastPaint=0;
+let smartFpsAt=0,smartScanBase=0,smartPreviewBase=0;
 function resetSmartProfile(){smartProfile={hard:false,clean:0,kind:'normal',capture:12,stable:4};captureTarget=12;updateSmartStatus();}
 function mountCameraVideo(v){
- v.className='live-camera';v.setAttribute('aria-hidden','true');v.setAttribute('playsinline','');v.playsInline=true;
- v.autoplay=true;v.muted=true;$('cameraView').insertBefore(v,$('cv'));
+ // Keep video detached, as in V2.2: the user sees only canvases, never a native player.
+ v.setAttribute('aria-hidden','true');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
+ v.playsInline=true;v.controls=false;v.removeAttribute('controls');v.muted=true;v.defaultMuted=true;
+ v.setAttribute('muted','');v.disablePictureInPicture=true;v.disableRemotePlayback=true;
+ v.addEventListener?.('webkitbeginfullscreen',()=>{try{v.webkitExitFullscreen?.();}catch(e){}});
 }
 function syncVideoLayout(){
- const v=window._vid;if(!v||!v.videoWidth||!v.videoHeight||frozen)return;
- const cv=$('cv'),[w,h]=cameraFrameSize(v),ratio=w+' / '+h;
+ const v=window._vid;if(!v||!v.videoWidth||!v.videoHeight||frozen)return false;
+ const cv=$('cv'),p=$('cameraPreview'),[w,h]=cameraFrameSize(v),ratio=w+' / '+h;
  if(cv.style.aspectRatio!==ratio)cv.style.aspectRatio=ratio;
- if(cv.width!==w||cv.height!==h)return; // tick changes both before painting
- const fit=RubikSmart.fit(w,h,cv.clientWidth,cv.clientHeight,cameraRotation);
- if(!fit.scale)return;
- v.style.width=fit.videoWidth+'px';v.style.height=fit.videoHeight+'px';
- v.style.transform='translate(-50%,-50%) rotate('+cameraRotation*90+'deg)';
- // The preview uses cheap CSS tone adjustments only, not per-pixel CPU filtering.
- v.style.filter='brightness('+Number(expo*aeSoftwareGain).toFixed(2)+') contrast('+contrast.toFixed(2)+') saturate('+noiseSat.toFixed(2)+')';
- v.hidden=false;$('cameraView').classList.add('camera-live');
+ if(cv.width!==w||cv.height!==h)return false; // scan loop resets sampling on geometry changes
+ if(p.width!==w||p.height!==h){p.width=w;p.height=h;previewLastKey=null;}
+ const filter='brightness('+Number(expo*aeSoftwareGain).toFixed(2)+') contrast('+contrast.toFixed(2)+') saturate('+noiseSat.toFixed(2)+')';
+ if(p.style.filter!==filter)p.style.filter=filter;
+ p.hidden=false;$('cameraView').classList.add('camera-live');
+ return true;
+}
+function paintPreview(v,now){
+ if(frozen||document.hidden||cameraOpening||v.readyState<2||!syncVideoLayout())return false;
+ const metric=playbackCount(v),key=(metric?metric.kind+':'+metric.count:'time:'+v.currentTime)+':rot:'+cameraRotation;
+ // rAF is independent of analysis; do not repaint duplicates or exceed ~30 fps.
+ if(key===previewLastKey||now-previewLastPaint<28)return false;
+ const p=$('cameraPreview'),ctx=p.getContext('2d');
+ drawCameraFrame(ctx,v,p.width,p.height);
+ previewLastKey=key;previewLastPaint=now;previewFrames++;return true;
+}
+function startPreviewLoop(v,session){
+ previewFrames=0;previewLastKey=null;previewLastPaint=-Infinity;
+ const paint=now=>{
+   if(session!==cameraSession||v!==window._vid)return;
+   try{paintPreview(v,now);}catch(e){/* next frame may become ready */}
+   if(session===cameraSession&&v===window._vid)previewRaf=window.requestAnimationFrame(paint);
+ };
+ previewRaf=window.requestAnimationFrame(paint);
+}
+function clearPreview(){
+ const p=$('cameraPreview');p.getContext('2d').clearRect(0,0,p.width,p.height);
+ p.hidden=true;$('cameraView').classList.remove('camera-live');previewLastKey=null;
 }
 function showLiveCamera(){
- if(window._vid&&!frozen){window._vid.hidden=false;syncVideoLayout();redrawCameraNow();}
+ if(window._vid&&!frozen){previewLastKey=null;smartFpsAt=Date.now();smartScanBase=smartScanCount;smartPreviewBase=previewFrames;syncVideoLayout();redrawCameraNow();}
 }
 function freezeCameraPreview(){
  const cv=$('cv'),ctx=cv.getContext('2d');
@@ -1214,7 +1244,7 @@ function freezeCameraPreview(){
  if(analysisCanvas)ctx.drawImage(analysisCanvas,0,0,cv.width,cv.height);
  const S=Math.min(cv.width,cv.height)*gridSize;
  drawGuide(ctx,(cv.width-S)/2,(cv.height-S)/2,S,S/3,lastPreviewSamples||Array.from({length:9},()=>({})));
- if(window._vid)window._vid.hidden=true;
+ $('cameraPreview').hidden=true;
  $('cameraView').classList.remove('camera-live');
  updateSmartStatus();$('cameraFps').textContent='Camera tạm dừng xem trước · Đã chụp';
 }
@@ -1224,32 +1254,35 @@ function getAnalysisContext(w,h){
  return analysisContext;
 }
 function playbackCount(v){
- if(videoFrameCount!==null)return {kind:'presented',count:videoFrameCount};
- try{const q=v.getVideoPlaybackQuality?.();if(q&&Number.isFinite(q.totalVideoFrames)&&q.totalVideoFrames>0)return {kind:'playback',count:Math.max(0,q.totalVideoFrames-(q.droppedVideoFrames||0))};}catch(e){}
+ // A detached video may not receive frame callbacks on some browsers. Fall
+ // back to media time instead of locking the scan to an obsolete counter.
+ if(videoFrameCount!==null&&Date.now()-videoFrameObservedAt<350)return {kind:'presented',count:videoFrameCount};
  return null;
 }
 function measureCameraFps(v){
  const now=Date.now(),elapsed=now-smartFpsAt;
  if(elapsed<1000||frozen)return;
- const metric=playbackCount(v),reported=getCameraSettings().frameRate;
- const measured=metric&&metric.kind===smartVideoMetric&&smartVideoBase!==null?RubikSmart.elapsedFps(metric.count-smartVideoBase,elapsed):null;
+ const preview=RubikSmart.elapsedFps(previewFrames-smartPreviewBase,elapsed);
  const scan=RubikSmart.elapsedFps(smartScanCount-smartScanBase,elapsed);
- $('cameraFps').textContent='Camera '+(measured!==null?measured+' FPS':Number.isFinite(reported)?'~'+Math.round(reported)+' FPS (thiết bị báo)':'— FPS')+' · Quét '+(scan??'—')+' FPS';
- smartFpsAt=now;smartScanBase=smartScanCount;smartVideoBase=metric?.count??null;smartVideoMetric=metric?.kind||'';
+ const reported=getCameraSettings().frameRate;
+ const e=$('cameraFps');e.textContent='Hiển thị '+(preview??'—')+' FPS · Quét '+(scan??'—')+' FPS';
+ e.title=Number.isFinite(reported)?'Camera báo '+Math.round(reported)+' FPS; hiển thị đo từ các khung đã vẽ.':'FPS hiển thị đo từ các khung đã vẽ.';
+ smartFpsAt=now;smartScanBase=smartScanCount;smartPreviewBase=previewFrames;
 }
 function startScanLoop(v,session){
- smartLastFrameKey=null;smartLastSampleAt=0;smartScanCount=0;videoFrameCount=null;videoFrameSerial=0;videoLastPresented=0;
- smartFpsAt=Date.now();smartScanBase=0;smartVideoBase=null;smartVideoMetric='';
- resetSmartProfile();$('cameraFps').textContent='Camera — FPS · Quét — FPS';
+ smartLastFrameKey=null;smartLastSampleAt=0;smartScanCount=0;videoFrameCount=null;videoFrameSerial=0;videoFrameObservedAt=0;
+ smartFpsAt=Date.now();smartScanBase=0;smartPreviewBase=0;
+ resetSmartProfile();$('cameraFps').textContent='Hiển thị — FPS · Quét — FPS';
  if(typeof v.requestVideoFrameCallback==='function'){
-   const observe=(now,meta)=>{
-    if(session!==cameraSession||v!==window._vid)return;
-    videoFrameSerial++;videoLastPresented=Number.isFinite(meta?.presentedFrames)?meta.presentedFrames:videoFrameSerial;
-    videoFrameCount=videoLastPresented;
+    const observe=(now,meta)=>{
+     if(session!==cameraSession||v!==window._vid)return;
+     videoFrameSerial++;videoFrameCount=Number.isFinite(meta?.presentedFrames)?meta.presentedFrames:videoFrameSerial;
+     videoFrameObservedAt=Date.now();
+     videoFrameHandle=v.requestVideoFrameCallback(observe);
+    };
     videoFrameHandle=v.requestVideoFrameCallback(observe);
-   };
-   videoFrameHandle=v.requestVideoFrameCallback(observe);
  }
+ startPreviewLoop(v,session);
  const run=()=>{
   if(session!==cameraSession||v!==window._vid)return;
   const start=Date.now();
@@ -1263,10 +1296,11 @@ function startScanLoop(v,session){
 }
 function stopScanLoop(){
  if(timer!==null)clearTimeout(timer);timer=null;
+ if(previewRaf!==null)window.cancelAnimationFrame(previewRaf);previewRaf=null;
  const v=window._vid;
  if(v&&videoFrameHandle!==null)try{v.cancelVideoFrameCallback?.(videoFrameHandle);}catch(e){}
- videoFrameHandle=null;videoFrameCount=null;smartLastFrameKey=null;smartLastSampleAt=0;
- $('cameraFps').textContent='Camera — FPS · Quét — FPS';
+ videoFrameHandle=null;videoFrameCount=null;videoFrameObservedAt=0;smartLastFrameKey=null;smartLastSampleAt=0;
+ clearPreview();$('cameraFps').textContent='Hiển thị — FPS · Quét — FPS';
 }
 
 async function toggleTorch(){
@@ -1297,7 +1331,7 @@ function initCameraTools(){
   navigator.mediaDevices?.addEventListener?.('devicechange',()=>void refreshCameraDevices());
   const onRotate=()=>{if(stream&&!frozen){invalidateCameraFrame('Điện thoại vừa đổi hướng. Căn lại Rubik vào lưới rồi chụp.');syncVideoLayout();}};
   window.addEventListener?.('resize',()=>{if(stream&&!frozen)syncVideoLayout();});
-  document.addEventListener?.('visibilitychange',()=>{if(stream&&!frozen){invalidateCameraFrame('Camera vừa trở lại. Căn Rubik và đợi ổn định.');smartFpsAt=Date.now();smartScanBase=smartScanCount;smartVideoBase=playbackCount(window._vid)?.count??null;}});
+  document.addEventListener?.('visibilitychange',()=>{if(stream&&!frozen){invalidateCameraFrame('Camera vừa trở lại. Căn Rubik và đợi ổn định.');smartFpsAt=Date.now();smartScanBase=smartScanCount;smartPreviewBase=previewFrames;previewLastKey=null;}});
 
   if(window.matchMedia){const m=window.matchMedia('(orientation: portrait)');if(m.addEventListener)m.addEventListener('change',onRotate);else if(m.addListener)m.addListener(onRotate);}
   else window.addEventListener?.('orientationchange',onRotate);
@@ -1491,7 +1525,7 @@ function tick(){
   if(!liveLighting.ok)setCamQuality(liveLighting.message,'warn');
   else if(stableFrames>=stableRequired()&&(isOutdoor()||poor<=2))setCamQuality('● Ánh sáng ổn · Khung hình ổn định, có thể chụp','good');
   else setCamQuality('○ Căn 9 ô vào lưới và giữ Rubik đứng yên','warn');
-  // Only draw the lightweight guide on the visible canvas. Native video keeps playing.
+  // The preview loop draws raw frames separately; analysis only updates the guide.
   lastPreviewSamples=samples;redrawCameraNow();
   renderMini();
   if(isOutdoor()){
