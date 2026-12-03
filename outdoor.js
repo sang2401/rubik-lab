@@ -48,8 +48,9 @@ function summarize(ps){
  if(severeDark||shadow>0||dark>.05)reasons.push('tối');
  if(mixed||off>0||brightnessSpread>70)reasons.push('không đều');
  if(coloredClip>=.55)reasons.push('kênh màu bão hòa');
- const blocking=severeGlare||severeDark||mixed;
- return {rgb,glare,dark,hot,shadow,variation:brightnessSpread,severeGlare,severeDark,mixed,blocking,unreliable:reasons.length>0,weak:chosen.length<5,reasons};
+ const recovered=severeGlare&&!severeDark&&!mixed&&coloredMajority&&chosen.length>=6&&off<.15&&max(rgb)<240&&chosen.every(p=>p.glare<.08&&p.valid>=.85);
+ const blocking=(severeGlare&&!recovered)||severeDark||mixed;
+ return {rgb,glare,dark,hot,shadow,variation:brightnessSpread,severeGlare:severeGlare&&!recovered,recovered,severeDark,mixed,blocking,unreliable:reasons.length>0,weak:chosen.length<5,reasons};
 }
 function assess(samples){
  if(!samples||samples.length!==9)return {ok:false,type:'wait',message:'Chưa đủ dữ liệu ánh sáng',exposureHint:0};

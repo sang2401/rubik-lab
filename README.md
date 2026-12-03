@@ -1,4 +1,4 @@
-# RUBIK LAB V2.4.1 — Giao diện thân thiện, Smart Scan và học giải
+# RUBIK LAB V2.5 — Smart Outdoor
 
 Phiên bản nâng cấp từ RUBIK LAB gốc, chạy hoàn toàn trên trình duyệt. Giữ phần quét 6 mặt, lấy mẫu nhiều khung hình, cân bằng trắng, hiệu chỉnh phơi sáng, phân bổ Hungarian và kiểm tra cấu trúc vật lý.
 
@@ -77,3 +77,7 @@ Tại thư mục gói, chạy `python -m http.server 8000` và mở `http://loca
 - Kociemba vẫn cần Internet để tải cubejs từ CDN. Khi không tải được, chọn Học giải (không phụ thuộc CDN). Chưa bổ sung service worker/PWA; mở lại website khi hoàn toàn mất mạng không được đảm bảo.
 - Khung camera vẫn căn thủ công; chưa có nhận diện đường viền tự động hoặc theo dõi Rubik vật lý trong lúc xoay. Số lượng màu hợp lệ không đồng nghĩa quét đúng khối thật. Luôn đối chiếu các ô đánh dấu vàng/cam và kiểm tra hướng mặt.
 - Tính năng 3D/timeline và học giải được lấy cảm hứng từ [Rubik's Rubrics](https://github.com/leereilly/rubiks-rubrics) (MIT), nhưng triển khai độc lập bằng Canvas 2D chiếu hình học 3D và thuật toán tìm kiếm theo từng tầng. Không sao chép mã nguồn repo vì không tải được toàn bộ mã trong môi trường thực hiện. Không nhúng Three.js.
+
+## V2.5 — Smart Outdoor
+
+Tích lũy mẫu từng ô (12–16 mẫu/ô), yêu cầu ít nhất năm ô trùng gồm tâm, chặn ghép khi đổi hướng rõ rệt; thời hạn 22 giây. Giữ đúng mặt Rubik và vị trí ô. Nút chụp đổi thành Hủy chụp khi đang lấy mẫu. Phơi sáng nhiều mức chỉ khi camera xác nhận điều khiển, tối đa ba mức bổ sung; trả phơi sáng sau xác nhận/hủy. Không phục hồi pixel cháy trắng; chọn vùng và mức phơi sáng có mẫu sạch. Cải thiện so màu theo độ sáng chuẩn hóa và sáu tâm; chỉ đề xuất hiệu chỉnh hợp lệ, không tự ghi đè màu đã xác nhận. Chưa kiểm tra nắng thật; đối chiếu ô dựa trên màu, không phải theo dõi hình học tự động, không thể phát hiện mọi chuyển động của mặt đối xứng.

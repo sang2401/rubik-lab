@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUBIK LAB V2.4.1 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
+<title>RUBIK LAB V2.5 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
 <style>
 /* Rubik Lab — desktop-first layout inspired by the supplied reference */
 :root{color-scheme:light;--ink:#22354c;--muted:#77879b;--blue:#1979d6;--blue-deep:#1264b8;--line:#e3eaf3;--shadow:0 12px 35px rgba(50,83,123,.10),0 3px 10px rgba(55,81,122,.055);--tile:clamp(27px,3.02vw,43px)}
@@ -214,14 +214,14 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 #cameraView.camera-live{background:#172b3b}
 #cameraView.camera-live #cv{background:transparent!important}
 </style>
-<link rel="stylesheet" href="v2.css?v=2.4.1">
+<link rel="stylesheet" href="v2.css?v=2.5">
 </head>
 <body>
 <div class="card"><div class="main">
 
 <!-- LEFT: Camera / manual paint controls -->
 <aside class="left" aria-label="Bảng điều khiển Rubik">
-  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V2.4.1</span></div>
+  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V2.5</span></div>
   <div class="resume-note" id="resumeNotice" hidden aria-live="polite"></div>
   <div class="tabs" role="group" aria-label="Chế độ nhập màu">
     <button class="tab on" id="tabCam" type="button" onclick="setMode('cam')">📷 Quét camera</button>
@@ -242,6 +242,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="status" id="camMsg" role="status">Bấm “Bật camera” để bắt đầu.</div>
     <div class="camera-note camera-warning" id="cameraNote" hidden aria-live="polite"></div>
     <div class="camera-note camera-warning" id="cameraWarning" hidden></div>
+    <div class="scan-accum" id="accumProgress" hidden role="status"></div>
     <div class="scan-check">
       <div class="mini" id="mini" aria-label="Chín ô màu vừa nhận diện"></div>
       <div class="hint" id="hint"></div>
@@ -315,7 +316,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="v2-speed"><label for="v2Speed">Tốc độ</label><input id="v2Speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="v2SpeedVal">1.0×</b></div>
     <div class="v2-moves" id="v2Moves" aria-label="Danh sách bước xoay"></div>
     <div class="v2-note">Giữ quy ước mặt ban đầu: U trên, R phải, F trước, D dưới, L trái, B sau. Đổi góc xem không làm thay đổi ký hiệu. Chế độ học bắt đầu từ mặt U (trắng mặc định). Không có camera theo dõi việc xoay thật sau khi quét.</div>
-    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V2.4.1</div>
+    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V2.5</div>
   </div>
 </section>
 
@@ -340,7 +341,8 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 
 </div></div>
 
-<script src="outdoor.js"></script>
+<script src="outdoor.js?v=2.5"></script>
+<script src="accum-scan.js?v=2.5"></script>
 <script src="smart-camera.js?v=2.4.1"></script>
 <script src="rubik-core.js"></script>
 <script src="rubik-player.js"></script>
@@ -508,6 +510,7 @@ const LIGHT_RECOVERY_FRAMES=11, LIGHT_RECOVERY_COOLDOWN=5000;
 
 const CAPTURE_COUNT=12;
 let autoShotEnabled=false,autoShotAfter=0,captureOrigin=null,captureTarget=CAPTURE_COUNT;
+let accum=null,previousOptical=null,hdrRestore=null,hdrRestoring=false;
 let liveReasons=Array(9).fill(''),shotReasons=Array(9).fill(''),liveBlocking=Array(9).fill(false),shotOpticalQuality=Array(9).fill(false);
 // A single robust classifier and optical-quality gate for every environment.
 // Keep the existing conservative path in the shared color/solver code.
@@ -590,14 +593,15 @@ function classify(r,g,b){
 function colorFeature(rgb){
   const adj=classificationRGB(rgb),lab=toLab(...adj),[h,s,v]=rgb2hsv(...adj);
   const sum=adj[0]+adj[1]+adj[2]||1;
-  return {lab,ratio:adj.map(x=>x/sum),h,s,v};
+  return {lab,normalizedLab:toLab(...RubikAccum.normalizedRgb(adj)),ratio:adj.map(x=>x/sum),h,s,v};
 }
 function featureDist(a,b){
   // Hạn chế trọng số L khi bóng đổ; tỉ lệ RGB giúp giảm nhiễu độ phơi sáng.
-  const L=(a.lab[0]-b.lab[0])*(isOutdoor()?.13:.27),da=(a.lab[1]-b.lab[1])*(isOutdoor()?.62:.8),db=(a.lab[2]-b.lab[2])*(isOutdoor()?.62:.8);
+  const L=(a.lab[0]-b.lab[0])*(isOutdoor()?.08:.27),da=(a.lab[1]-b.lab[1])*(isOutdoor()?.62:.8),db=(a.lab[2]-b.lab[2])*(isOutdoor()?.62:.8);
   const w=isOutdoor()?155:95;
   const d0=(a.ratio[0]-b.ratio[0])*w,d1=(a.ratio[1]-b.ratio[1])*w,d2=(a.ratio[2]-b.ratio[2])*w;
-  return Math.hypot(L,da,db,d0,d1,d2);
+  const normalized=isOutdoor()&&a.normalizedLab&&b.normalizedLab?Math.hypot((a.normalizedLab[1]-b.normalizedLab[1])*.36,(a.normalizedLab[2]-b.normalizedLab[2])*.36):0;
+  return Math.hypot(L,da,db,d0,d1,d2,normalized);
 }
 function colorReferences(){
   const refs={};
@@ -660,7 +664,7 @@ function previewReferences(centerRgb){
 function resetTemporal(){
   avgRGB=Array(9).fill(null);history=Array.from({length:9},()=>[]);
   votes=Array.from({length:9},()=>[]);stableFrames=0;lastRawRGB=null;
-  previousEnhancedFrame=null;smartLastSampleAt=0;
+  previousEnhancedFrame=null;smartLastSampleAt=0;previousOptical=null;
   liveQuality.fill(false);liveReasons.fill('');liveBlocking.fill(false);
 }
 function assessLighting(samples){
@@ -694,7 +698,7 @@ function expectedCenterLooksRight(samples){
 }
 function lightingAdvice(lighting){return lighting&&lighting.message?lighting.message:'Cần đưa Rubik vào khung';}
 function updateLightingRecovery(lighting){
-  if(!camTrack||exposureBusy||frozen||aeControlMode==='manual')return;
+  if(!camTrack||exposureBusy||frozen||capFrames||hdrRestoring||aeControlMode==='manual')return;
   // Khi Auto trực tiếp chỉnh exposureTime, giữ manual mode và tự thay đổi time,
   // không mở khóa để AE camera lại can thiệp.
   if(getExposureMethod()==='time'&&aeHardwareValue!==null)return;
@@ -771,9 +775,10 @@ function updateAeControls(){
   const method=getExposureMethod(),manual=aeControlMode==='manual';
   $('aeAuto').classList.toggle('selected',!manual);
   $('aeManual').classList.toggle('selected',manual);
-  $('aeManual').disabled=!camTrack||!method;
+  $('aeManual').disabled=!camTrack||!method||!!capFrames||frozen||hdrRestoring;
+  $('aeAuto').disabled=!!capFrames||frozen||hdrRestoring;
   $('aeManualGroup').hidden=!manual||!method;
-  $('aeRange').disabled=!method||!camTrack;
+  $('aeRange').disabled=!method||!camTrack||!!capFrames||frozen||hdrRestoring;
   if(manual&&method){
     const value=aeHardwareValue??aeInitialValue(method);
     $('aeRange').value=Math.max(0,Math.min(100,aeSliderPosition(value,method)));
@@ -832,6 +837,7 @@ async function applyActualExposure(value,method,auto=false){
 }
 async function setExposureControl(mode){
   if(mode!=='auto'&&mode!=='manual')return;
+  if(capFrames||frozen||hdrRestoring)return;
   if(!camTrack){setExposureStatus('Bật camera để điều khiển phơi sáng.');return;}
   if(exposureBusy)return;
   const method=getExposureMethod();
@@ -861,20 +867,20 @@ async function setExposureControl(mode){
   }
 }
 function changeManualExposure(position){
-  if(aeControlMode!=='manual'||!camTrack)return;
+  if(aeControlMode!=='manual'||!camTrack||capFrames||frozen||hdrRestoring)return;
   const method=getExposureMethod();if(!method)return;
   const v=aeMapSlider(position,method);
   $('aeValue').textContent=aeFormat(v,method);
   if(aeManualTimer)clearTimeout(aeManualTimer);
   aeManualTimer=setTimeout(async()=>{
     aeManualTimer=null;
-    if(aeControlMode!=='manual')return;
+    if(aeControlMode!=='manual'||capFrames||frozen||hdrRestoring)return;
     if(exposureBusy){changeManualExposure($('aeRange').value);return;}
     await applyActualExposure(aeMapSlider($('aeRange').value,getExposureMethod()),getExposureMethod(),false);
   },170);
 }
 function maybeAdjustExposure(lighting,samples){
-  if(aeControlMode!=='auto'||!camTrack||frozen||capFrames||exposureBusy||!lighting)return;
+  if(aeControlMode!=='auto'||!camTrack||frozen||capFrames||hdrRestoring||exposureBusy||!lighting)return;
   const direction=isOutdoor()?lighting.exposureHint||0:lighting.type==='glare'?-1:lighting.type==='dark'?1:0;
   const bad=direction!==0;
   aeBadFrames=bad?Math.min(30,aeBadFrames+1):0;
@@ -918,7 +924,7 @@ function setExposureStatus(message,kind='wait'){
 }
 function updateExposureButton(){
   const b=$('btnLock');
-  b.disabled=!camTrack||!supportsExposureLock()||exposureBusy||aeControlMode==='manual';
+  b.disabled=!camTrack||!supportsExposureLock()||exposureBusy||aeControlMode==='manual'||!!capFrames||frozen||hdrRestoring;
   b.textContent=aeControlMode==='manual'?'🎚 Đang chỉnh phơi sáng bằng tay':exposureBusy?'⏳ Đang điều chỉnh camera...':
     exposureLocked?'🔓 Mở khóa sáng':'🔒 Thử khóa sáng ngay';
   b.title=!camTrack?'Bật camera để sử dụng':
@@ -1031,7 +1037,7 @@ async function unlockCameraExposure(automaticRecovery=false){
   }
 }
 async function toggleExposureLock(){
-  if(exposureBusy||aeControlMode==='manual')return;
+  if(exposureBusy||aeControlMode==='manual'||capFrames||frozen||hdrRestoring)return;
   if(!supportsExposureLock()){
     setExposureStatus('ℹ️ Camera không hỗ trợ điều khiển phơi sáng; vẫn nhận diện bằng phần mềm');return;
   }
@@ -1093,7 +1099,9 @@ function supportsTorch(){
   return !!camTrack&&(t===true||(Array.isArray(t)&&t.includes(true)));
 }
 function updateCameraControls(){
-  const blocked=cameraOpening||frozen||!!capFrames||torchBusy;
+  const blocked=cameraOpening||frozen||!!capFrames||torchBusy||hdrRestoring;
+  $('sNoise').disabled=!!capFrames;$('sGr').disabled=!!capFrames||frozen;
+  const shotBtn=$('btnShot'),labelShot=accum?'Hủy chụp':'📸 Chụp mặt này';if(shotBtn.textContent!==labelShot)shotBtn.textContent=labelShot;
   const select=$('cameraDevice'),flip=$('btnFlipCam'),rot=$('btnRotateCam'),torch=$('btnTorch');
   select.disabled=blocked;flip.disabled=blocked;rot.disabled=blocked||!stream;
   if([...select.options].some(o=>o.value===cameraChoice))select.value=cameraChoice;
@@ -1111,7 +1119,7 @@ function updateCameraControls(){
   $('cameraNote').hidden=!cameraNotice;
   $('cameraDeviceInfo').textContent=msg;
   torch.hidden=!stream||!cap;
-  $('btnShot').disabled=!stream||cameraOpening||!!capFrames||frozen;
+  $('btnShot').disabled=!stream||cameraOpening||frozen||hdrRestoring;
   $('cameraWarning').hidden=!cameraMixedWarning;
   $('cameraWarning').textContent=cameraMixedWarning?'Đã giữ các mặt đã xác nhận. Camera hoặc nguồn sáng khác có thể lệch màu; nên dùng cùng một camera và quét lại các mặt không chắc chắn.':'';
 }
@@ -1177,7 +1185,7 @@ function mergeCameraConstraints(track,config){
 }
 function invalidateCameraFrame(message){
   if(frozen)return;
-  capFrames=null;captureOrigin=null;liveLighting=null;capturedLighting=null;
+  releaseAccum();runHdrRestore();capFrames=null;captureOrigin=null;liveLighting=null;capturedLighting=null;
   resetTemporal();lastSourceFrame=null;lastPreviewSamples=null;
   autoShotAfter=Date.now()+1800;aeLastAdjustmentAt=Date.now();
   lightLast=null;lightStableCount=0;aeBadFrames=0;exposureStartedAt=Date.now();
@@ -1453,13 +1461,13 @@ async function startCamera(){
   }
 }
 function stopCam(){
-  cameraSession++;cameraOpening=false;
+  cameraSession++;cameraOpening=false;hdrRestore=null;hdrRestoring=false;
   stopScanLoop();
   if(window._vid){try{window._vid.pause();window._vid.srcObject=null;window._vid.remove();}catch(e){}}
   $('cameraView').classList.remove('camera-live');
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;camTrack=null;window._vid=null;
   torchRequested=null;torchBusy=false;cameraNotice='';
-  frozen=false;capFrames=null;exposureLocked=false;whiteBalanceLocked=false;
+  releaseAccum(false);frozen=false;capFrames=null;exposureLocked=false;whiteBalanceLocked=false;
   exposureBusy=false;exposureAttempted=false;exposureAutoDisabled=false;
   exposureModeApplied=null;whiteBalanceModeApplied=null;lightLast=null;lightStableCount=0;
   liveLighting=null;capturedLighting=null;badLightWhileLocked=0;
@@ -1514,9 +1522,10 @@ function drawGuide(ctx,x0,y0,S,c,samples){
   for(let k=1;k<3;k++){ctx.beginPath();ctx.moveTo(x0+k*c,y0);ctx.lineTo(x0+k*c,y0+S);ctx.moveTo(x0,y0+k*c);ctx.lineTo(x0+S,y0+k*c);ctx.stroke();}
   for(let i=0;i<9;i++){
     const cx=x0+(i%3+.5)*c,cy=y0+(Math.floor(i/3)+.5)*c;
-    const blocked=isOutdoor()&&samples[i].blocking;
-    ctx.strokeStyle=blocked?'#ef4444':samples[i].unreliable?'#facc15':'#ffffff';ctx.lineWidth=blocked?4:samples[i].unreliable?3:1.5;
-    if(blocked){ctx.strokeRect(x0+(i%3)*c+3,y0+Math.floor(i/3)*c+3,c-6,c-6);}
+    const saved=accum&&accum.cells[i].length>=accum.target;
+    const blocked=!saved&&isOutdoor()&&samples[i].blocking;
+    ctx.strokeStyle=saved?'#20d47d':blocked?'#ef4444':samples[i].unreliable?'#facc15':'#ffffff';ctx.lineWidth=blocked?4:samples[i].unreliable?3:1.5;
+    if(blocked||saved){ctx.strokeRect(x0+(i%3)*c+3,y0+Math.floor(i/3)*c+3,c-6,c-6);}
     ctx.beginPath();ctx.arc(cx,cy,Math.max(5,c*.09),0,Math.PI*2);ctx.stroke();
   }
   ctx.restore();
@@ -1542,17 +1551,16 @@ function tick(){
     const reader=RubikSmart.gridReader(ctx,W,H,gridSize);
     for(let i=0;i<9;i++)samples.push(sampleSticker(reader,x0+(i%3+.5)*c,y0+(Math.floor(i/3)+.5)*c,c));
   }catch(e){$('camMsg').textContent='⚠️ Không lấy được màu từ camera, hãy thử khởi động lại.';return;}
-  const motion=frameMotion(samples,lastRawRGB);
+  const motion=RubikAccum.motion(samples,previousOptical);
   if(motion>(isOutdoor()?18:21)){
-    if(capFrames){capFrames=null;captureOrigin=null;autoShotAfter=Date.now()+1500;$('liveBtns').hidden=false;$('camMsg').textContent='⚠️ Khối đã di chuyển khi chụp. Giữ yên rồi chụp lại.';}
-    resetTemporal();
+    if(!accum)resetTemporal();else stableFrames=0;
   }else if(motion<(isOutdoor()?9:12))stableFrames=Math.min(50,stableFrames+1);
   else stableFrames=Math.max(0,stableFrames-2);
-  lastRawRGB=samples.map(s=>s.rgb.slice());
+  previousOptical=samples;lastRawRGB=samples.map(s=>s.rgb.slice());
   lastPreviewSamples=samples;
   liveLighting=assessLighting(samples);
   smartProfile=RubikSmart.updateProfile(smartProfile,samples,liveLighting,motion);
-  if(capFrames&&smartProfile.hard)captureTarget=16;
+  // Required per-cell sample count is fixed for this capture.
   smartLastSampleAt=Date.now();updateSmartStatus();
   // Theo dõi các vùng cháy sáng/tối trên dữ liệu thô, trước bất kỳ bộ lọc nào.
   updateLightingRecovery(liveLighting);
@@ -1577,7 +1585,9 @@ function tick(){
   }
   detected[4]=faces.find(f=>f.code===steps[step].c).color;
   const poor=samples.filter(s=>s.unreliable).length;
-  if(!liveLighting.ok)setCamQuality(liveLighting.message,'warn');
+  if(accum)setCamQuality('Đang giữ mẫu tốt, bổ sung các ô còn thiếu','wait');
+  else if(!liveLighting.ok&&RubikAccum.canStart(samples)&&stableFrames>=stableRequired())setCamQuality('Có thể bắt đầu quét từng ô · giữ nguyên hướng Rubik','good');
+  else if(!liveLighting.ok)setCamQuality(liveLighting.message,'warn');
   else if(stableFrames>=stableRequired()&&(isOutdoor()||poor<=2))setCamQuality('● Ánh sáng ổn · Khung hình ổn định, có thể chụp','good');
   else setCamQuality('○ Căn 9 ô vào lưới và giữ Rubik đứng yên','warn');
   // The preview loop draws raw frames separately; analysis only updates the guide.
@@ -1587,68 +1597,55 @@ function tick(){
     const bad=liveLighting.bad||[], uncertain=liveQuality.filter(Boolean).length;
     $('outdoorQuality').textContent=bad.length?`Cần chụp lại ${bad.length}/9 ô: ${bad.join(', ')}.`:`${9-uncertain}/9 ô có dự đoán màu ổn · ${uncertain} ô cần đối chiếu.`;
   }
-  if(capFrames){
-    if(!liveLighting.ok||(isOutdoor()&&captureOrigin&&RubikOutdoor.motion(samples,captureOrigin)>22)){
-      capFrames=null;captureOrigin=null;autoShotAfter=Date.now()+1500;$('liveBtns').hidden=false;
-      $('camMsg').textContent=liveLighting.ok?'⚠️ Đã dừng chụp vì Rubik hoặc ánh sáng thay đổi. Giữ yên rồi thử lại.':'⚠️ Đã dừng chụp: '+liveLighting.message;
-      return;
-    }
-    capFrames.push(samples);
-    $('camMsg').textContent=`📸 Đang lấy mẫu ${capFrames.length}/${captureCount()} khung hình. Giữ yên Rubik...`;
-    if(capFrames.length>=captureTarget)finishShot();
-  }else if(isOutdoor()&&autoShotEnabled&&!done.every(Boolean)&&!done[step]&&Date.now()>=autoShotAfter&&
-    liveLighting.ok&&stableFrames>=stableRequired()+3&&!exposureBusy&&Date.now()-aeLastAdjustmentAt>=1100&&
-    expectedCenterLooksRight(samples)&&!samples[4].unreliable){shot(true);}
+  if(accum){
+    processAccum(samples);
+  }else if(autoShotEnabled&&!done.every(Boolean)&&!done[step]&&Date.now()>=autoShotAfter&&
+    RubikAccum.canStart(samples)&&stableFrames>=stableRequired()+3&&!exposureBusy&&!hdrRestoring&&Date.now()-aeLastAdjustmentAt>=1100&&expectedCenterLooksRight(samples)){shot(true);}
   return true;
 }
 function finishShot(){
-  const captured=capFrames;capFrames=null;captureOrigin=null;
-  if(!captured||captured.length<captureTarget)return;
-  const lightStatuses=captured.map(frame=>assessLighting(frame));
-  capturedLighting=lightStatuses.find(q=>!q.ok)||lightStatuses[lightStatuses.length-1];
-  if(!capturedLighting.ok){
-    $('liveBtns').hidden=false;$('confBtns').hidden=true;
-    $('camMsg').textContent='⚠️ Ảnh chụp bị lóa hoặc quá tối. Hãy đổi ánh sáng rồi chụp lại.';
-    setCamQuality(capturedLighting.message,'warn');return;
-  }
-  avgRGB=Array.from({length:9},(_,i)=>[0,1,2].map(k=>median(captured.map(f=>f[i].rgb[k]))));
-  const refs=previewReferences(avgRGB[4]);
-  const predictions=avgRGB.map(rgb=>predictColor(rgb,refs));
-  detected=predictions.map(p=>p.color);detected[4]=faces.find(f=>f.code===steps[step].c).color;
-  shotOpticalQuality.fill(false);
+  const state=accum,selected=state&&RubikAccum.finish(state);
+  if(!selected)return;
+  capturedLighting=assessLighting(selected);
+  if(!capturedLighting.ok){abortAccum('Không đủ mẫu sạch, hãy căn lại Rubik.');return;}
+  const multi=state.level>0,recovered=state.usedPartial||state.cells.some(a=>a.some(s=>s.recovered));
+  releaseAccum(); // Restore bracketed exposure only after confirmation/retake.
+  avgRGB=selected.map(s=>s.rgb.slice());
+  const refs=previewReferences(avgRGB[4]),predictions=avgRGB.map(rgb=>predictColor(rgb,refs));
+  detected=predictions.map(p=>p.color);
+  const expected=faces.find(f=>f.code===steps[step].c).color;detected[4]=expected;
   shotQuality=predictions.map((p,i)=>{
-    const badFrames=captured.filter(f=>f[i].unreliable).length;
-    const variation=median([0,1,2].map(k=>median(captured.map(f=>Math.abs(f[i].rgb[k]-avgRGB[i][k])))));
-    const reasons=[];
-    if(badFrames>= (isOutdoor()?3:4))reasons.push('mẫu ánh sáng không đều');
-    if(p.margin<8)reasons.push('màu gần nhau');if(p.lowLight)reasons.push('màu tối');if(p.provisional)reasons.push('chưa đủ mẫu tâm');
-    if(variation>(isOutdoor()?9:13))reasons.push('màu thay đổi khi chụp');
-    if(isOutdoor()){const r=[...new Set(captured.flatMap(f=>f[i].reasons||[]))];shotReasons[i]=[...new Set([...reasons,...r])].join(', ');shotOpticalQuality[i]=r.length>0||badFrames>=3||variation>9;}
-    return reasons.length>0||(isOutdoor()&&captured.some(f=>f[i].unreliable));
+    const s=selected[i],reasons=[...new Set(s.reasons||[])];
+    shotOpticalQuality[i]=!!(s.unreliable||s.recovered||s.variation>12);
+    if(p.margin<8)reasons.push('màu gần nhau');
+    if(p.lowLight)reasons.push('màu tối');
+    if(p.provisional)reasons.push('chưa đủ mẫu tâm');
+    if(multi)reasons.push('đối chiếu mẫu đa phơi sáng');
+    else if(recovered)reasons.push('mẫu ghép nhiều khung');
+    shotReasons[i]=reasons.join(', ');
+    return shotOpticalQuality[i]||reasons.length>0;
   });
-  const expected=faces.find(f=>f.code===steps[step].c).color;
-  const centerCheck=predictColor(avgRGB[4],colorReferences()); // independent of provisional face center
+  const centerCheck=predictColor(avgRGB[4],colorReferences());
   centerWarning=centerCheck.color!==expected&&centerCheck.margin>9;
-  centerAccepted=false;shotQuality[4]=centerWarning||(isOutdoor()&&(shotQuality[4]||!expectedCenterLooksRight(captured[captured.length-1])));
-  if(centerWarning){shotReasons[4]='tâm không đúng mặt';shotOpticalQuality[4]=true;}
-  if(isOutdoor()&&!expectedCenterLooksRight(captured[captured.length-1]))shotOpticalQuality[4]=true;
-  if(isOutdoor())updateShotQualityNote();
-  frozen=true;centerAccepted=false;$('confBtns').hidden=false;$('sGr').disabled=true;freezeCameraPreview();renderMini();
+  const centerMatches=expectedCenterLooksRight(selected);
+  shotQuality[4]=centerWarning||shotQuality[4]||!centerMatches;
+  if(!centerMatches)shotOpticalQuality[4]=true;
+  if(centerWarning)shotReasons[4]='tâm không đúng mặt';
+  frozen=true;centerAccepted=false;$('liveBtns').hidden=true;$('confBtns').hidden=false;$('sGr').disabled=true;
+  freezeCameraPreview();renderMini();updateShotQualityNote();updateAeControls();
   const uncertain=shotQuality.filter(Boolean).length;
-  setCamQuality(centerWarning?'⚠ Tâm mặt quét có vẻ không đúng – kiểm tra hướng khối':
-    (uncertain?`⚠ ${uncertain} ô chưa chắc chắn – kiểm tra ô viền vàng`:'● Ảnh đã chụp khá ổn định'),uncertain?'warn':'good');
-  $('camMsg').textContent=centerWarning?
-    `⚠ Tâm đang thấy giống màu ${VN[centerCheck.color]}, nhưng cần quét mặt ${steps[step].c} (${steps[step].n}). Hãy kiểm tra hướng Rubik hoặc chụp lại.`:
-    (uncertain?`Đã chụp. Có ${uncertain} ô viền vàng cần kiểm tra. Chạm vào ô nhỏ để đổi màu trước khi Xác nhận.`:
-    'Đã chụp. Kiểm tra 9 ô màu; chạm ô nhỏ nếu sai rồi bấm Xác nhận.');
+  setCamQuality(centerWarning?'Tâm có vẻ sai mặt':uncertain?'Đủ 9 ô · Kiểm tra màu viền vàng':'Đủ 9 ô sạch',uncertain?'warn':'good');
+  $('camMsg').textContent=centerWarning?'Kiểm tra đúng màu tâm hoặc chụp lại.':
+    'Đủ 9 ô. Đối chiếu màu với Rubik thật rồi Xác nhận.'+(multi?' Đã lấy mẫu đa phơi sáng.':recovered?' Đã bổ sung các ô thiếu.':'');
 }
-function updateShotQualityNote(){if(isOutdoor())$('outdoorQuality').textContent=`Đã chụp ${captureTarget} khung · ${shotQuality.filter(Boolean).length} ô cần đối chiếu. Chạm ô nhỏ để sửa.`;}
+function updateShotQualityNote(){if(isOutdoor())$('outdoorQuality').textContent=`Đã lấy mẫu từng ô · ${shotQuality.filter(Boolean).length} ô cần đối chiếu. Chạm ô nhỏ để sửa.`;}
 function renderMini(){
   [...$('mini').children].forEach((d,i)=>{
-    const uncertain=frozen?shotQuality[i]:liveQuality[i],blocked=!frozen&&isOutdoor()&&liveBlocking[i];
-    d.className='c-'+detected[i]+(uncertain?' unc':'')+(blocked?' outdoor-blocked':'')+(edited[i]?' edited':'');
-    const reason=frozen?shotReasons[i]:liveReasons[i];
-    d.title='Ô '+(i+1)+': '+(VN[detected[i]]||detected[i])+(blocked?' (cần chụp lại)':uncertain?' (cần kiểm tra)':'')+(reason?' · '+reason:'');
+    const saved=accum?.savedColors?.[i],uncertain=frozen?shotQuality[i]:!saved&&liveQuality[i],blocked=!saved&&!frozen&&isOutdoor()&&liveBlocking[i];
+    const color=saved||detected[i];
+    d.className='c-'+color+(uncertain?' unc':'')+(blocked?' outdoor-blocked':'')+(edited[i]?' edited':'')+(saved?' accum-saved':'');
+    const reason=saved?'Đã giữ đủ mẫu sạch':frozen?shotReasons[i]:liveReasons[i];
+    d.title='Ô '+(i+1)+': '+(VN[color]||color)+(blocked?' (cần chụp lại)':uncertain?' (cần kiểm tra)':'')+(reason?' · '+reason:'');
     d.setAttribute('aria-label',d.title);d.dataset.quality=isOutdoor()&&(blocked||uncertain)?(blocked?'!':'?'):'';
   });
   updateCameraControls();
@@ -1657,27 +1654,103 @@ function cycle(i){
   if(!frozen||i===4)return;
   detected[i]=COLORS[(COLORS.indexOf(detected[i])+1)%6];edited[i]=true;shotQuality[i]=false;shotReasons[i]='';centerAccepted=false;renderMini();updateShotQualityNote();
 }
+function releaseAccum(restore=true){
+ const old=accum;accum=null;capFrames=null;captureOrigin=null;$('accumProgress').hidden=true;
+ if(old&&restore&&old.original&&old.brackets>0&&camTrack){
+   hdrRestore={session:cameraSession,track:camTrack,original:old.original,pending:old.pending};
+ }
+}
+function runHdrRestore(){
+ const job=hdrRestore;if(!job||hdrRestoring||frozen)return;
+ hdrRestore=null;hdrRestoring=true;updateAeControls();
+ void (async()=>{
+   try{
+     if(job.pending)await job.pending;
+     if(job.session!==cameraSession||job.track!==camTrack)return;
+     const original=job.original;
+     if(original.method==='time'&&original.mode==='continuous'){
+       await unlockCameraExposure(true);
+       if(!exposureLocked)aeHardwareValue=null;
+     }else await applyActualExposure(original.value,original.method,true);
+   }catch(e){setExposureStatus('Không khôi phục được phơi sáng. Hãy tắt/bật camera nếu cần.','warn');}
+   finally{
+     if(job.session===cameraSession&&job.track===camTrack){
+       hdrRestoring=false;aeLastAdjustmentAt=Date.now();resetTemporal();updateAeControls();
+     }
+   }
+ })();
+}
+function abortAccum(message){
+ releaseAccum();runHdrRestore();autoShotAfter=Date.now()+1800;
+ $('liveBtns').hidden=false;$('confBtns').hidden=true;$('camMsg').textContent=message;updateAeControls();
+}
+function maybeBracket(state,samples){
+ if(state.busy||exposureBusy||whiteBalanceLocked||aeControlMode!=='auto'||Date.now()-state.lastBracket<1600||state.accepted<5)return;
+ const method=getExposureMethod();if(!method||exposureLocked&&method==='compensation')return;
+ const settings=getCameraSettings(),key=method==='compensation'?'exposureCompensation':'exposureTime';
+ const range=getCameraCapabilities()[key],current=settings[key];
+ if(!Number.isFinite(current))return;
+ // Do not take over an exposure mode we cannot reliably restore.
+ if(method==='time'&&!['manual','continuous'].includes(settings.exposureMode))return;
+ if(!state.original)state.original={method,value:current,mode:settings.exposureMode};
+ if(state.original.method!==method)return;
+ const next=RubikAccum.bracket(state,samples,method,range,state.original.value,current);
+ if(next===null)return;
+ state.attempted.push(next);state.brackets++;state.busy=true;state.lastBracket=Date.now();
+ const session=cameraSession;
+ state.pending=applyActualExposure(next,method,true).then(ok=>{
+   if(session!==cameraSession||accum!==state)return;
+   state.busy=false;state.lastBracket=Date.now();
+   if(ok){state.level++;state.settleUntil=Date.now()+900;state.settleFrames=4;}
+   else{abortAccum('Camera không xác nhận thay đổi phơi sáng. Đổi góc ánh sáng rồi chụp lại.');}
+ });
+}
+function processAccum(samples){
+ const state=accum;if(!state)return;
+ if(Date.now()-state.start>22000){abortAccum('Chưa đủ 9 ô sạch. Đổi ánh sáng hoặc vào bóng râm rồi chụp lại.');return;}
+ if(state.busy||exposureBusy||Date.now()<state.settleUntil)return;
+ if(state.settleFrames>0){state.settleFrames--;return;}
+ if(samples.some(s=>!RubikAccum.good(s)))state.usedPartial=true;
+ const result=RubikAccum.ingest(state,samples);
+ if(result.kind==='moved'){abortAccum('Rubik đã đổi hướng hoặc lệch ô. Quét lại để tránh ghép nhầm.');return;}
+ if(result.kind==='accepted'||result.kind==='complete'){
+   const refs=previewReferences(state.anchor[4]);
+   state.cells.forEach((list,i)=>{if(list.length>=state.target&&!state.savedColors[i]){
+     const rgb=[0,1,2].map(k=>median(list.map(s=>s.rgb[k])));
+     state.savedColors[i]=i===4?faces.find(f=>f.code===steps[step].c).color:predictColor(rgb,refs).color;
+   }});
+ }
+ const message='Đã giữ '+result.saved+'/9 ô sạch'+(state.level?' · đa phơi sáng':'');
+ if($('accumProgress').textContent!==message)$('accumProgress').textContent=message;
+ $('camMsg').textContent=result.kind==='wait'?'Giữ nguyên mặt và hướng Rubik, căn lại vào 9 ô.':result.saved===9?'Đủ 9 ô. Đang kiểm tra…':'Giữ đúng mặt và vị trí; đổi nhẹ hướng ánh sáng nếu còn ô bị chói.';
+ if(result.kind==='complete'){finishShot();return;}
+ if(result.kind==='accepted')maybeBracket(state,samples);
+}
 function shot(automatic=false){
-  if(!stream){$('camMsg').textContent='⚠️ Hãy bật camera trước.';return;}
-  if(frozen||capFrames||cameraOpening)return;
-  if(!smartLastSampleAt||Date.now()-smartLastSampleAt>700){$('camMsg').textContent='Đang chờ khung hình mới từ camera.';return;}
-  if(!liveLighting||!liveLighting.ok){
-    $('camMsg').textContent='⚠️ Chưa chụp: '+lightingAdvice(liveLighting);return;
-  }
-  if(exposureBusy){
-    $('camMsg').textContent='⏳ Camera đang điều chỉnh phơi sáng, hãy chờ ổn định rồi chụp.';return;
-  }
-  if(stableFrames<stableRequired()||(isOutdoor()&&Date.now()-aeLastAdjustmentAt<1000)){$('camMsg').textContent='⚠️ Hãy giữ Rubik đứng yên và chờ báo “Khung hình ổn định” trước khi chụp.';return;}
-  captureOrigin=lastRawRGB?.map(rgb=>rgb.slice())||null;
-  captureTarget=smartProfile.capture;capFrames=[];autoShotAfter=Date.now()+2500;$('liveBtns').hidden=true;updateCameraControls();$('camMsg').textContent=`📸 ${automatic?'Tự chụp':'Đang chụp'} ${captureCount()} khung hình, giữ nguyên vị trí...`;
+ if(accum){if(!automatic)abortAccum('Đã hủy chụp. Bấm Chụp mặt này để thử lại.');return;}
+ if(!stream||frozen||capFrames||cameraOpening||hdrRestoring)return;
+ if(!smartLastSampleAt||Date.now()-smartLastSampleAt>700){$('camMsg').textContent='Đang chờ ảnh camera.';return;}
+ const samples=lastPreviewSamples;
+ if(!RubikAccum.canStart(samples)||(!liveLighting?.ok&&!expectedCenterLooksRight(samples))){
+   $('camMsg').textContent='Cần thấy rõ ô tâm và ít nhất 5 ô đúng vị trí. Đổi góc sáng rồi thử lại.';return;
+ }
+ if(exposureBusy||stableFrames<stableRequired()||Date.now()-aeLastAdjustmentAt<1000){
+   $('camMsg').textContent='Giữ yên Rubik, đợi ánh sáng ổn định.';return;
+ }
+ captureTarget=smartProfile.capture;accum=RubikAccum.create(captureTarget,samples,Date.now());
+ if(!accum)return;
+ accum.savedColors=Array(9).fill(null);accum.usedPartial=!liveLighting?.ok;
+ capFrames=[];autoShotAfter=Date.now()+2500;$('liveBtns').hidden=false;updateAeControls();
+ $('accumProgress').hidden=false;$('accumProgress').textContent='Đang tích lũy 0/9 ô sạch';
+ $('camMsg').textContent='Giữ đúng mặt Rubik trong khung.';
 }
 function retake(){
-  frozen=false;capFrames=null;captureOrigin=null;centerWarning=false;centerAccepted=false;capturedLighting=null;liveLighting=null;autoShotAfter=Date.now()+1400;shotReasons.fill('');
+  releaseAccum();frozen=false;capFrames=null;captureOrigin=null;centerWarning=false;centerAccepted=false;capturedLighting=null;liveLighting=null;autoShotAfter=Date.now()+1400;shotReasons.fill('');
   resetTemporal();edited.fill(false);shotQuality.fill(false);renderMini();
   if(isOutdoor())$('outdoorQuality').textContent=stream?'Đang chờ mặt mới ổn định...':'Bật camera để đánh giá từng ô.';
   $('liveBtns').hidden=false;$('confBtns').hidden=true;$('sGr').disabled=false;
   setCamQuality(stream?'Đang chờ khung hình ổn định...':'Chưa có tín hiệu camera');
-  resetSmartProfile();smartLastFrameKey=null;showLiveCamera();
+  resetSmartProfile();smartLastFrameKey=null;showLiveCamera();runHdrRestore();
   updateSteps();updateCameraControls();
 }
 function confirmFace(){
@@ -1792,7 +1865,7 @@ function autoFix(){
     result=findColors();
   }
   const changed=[];
-  free.forEach((c,i)=>{if(cubeData[c.g]!==result[i])changed.push(c.g);cubeData[c.g]=result[i];});
+  const candidate=cubeData.slice();free.forEach((c,i)=>{if(cubeData[c.g]!==result[i])changed.push(c.g);candidate[c.g]=result[i];});
   marks.fill('');sugg=null;fixInfo={lab:Array(54),ref:{},features:Array(54),refs};
   cols.forEach(k=>fixInfo.ref[k]=refs[k].lab);
   cells.forEach(c=>{
@@ -1802,10 +1875,12 @@ function autoFix(){
     conf[c.g]=Math.min(...cols.filter(k=>k!==assigned).map(k=>featureDist(c.feature,refs[k])))-featureDist(c.feature,refs[assigned]);
     if(!locked[c.g]&&(c.poor||conf[c.g]<(isOutdoor()?13:10)))marks[c.g]='unc';
   });
-  changed.forEach(g=>{if(marks[g]!=='unc')marks[g]='chg';});
+  const proposed=BLK.map(i=>candidate.slice(i*9,i*9+9).map(c=>toKoc[c]).join('')).join('');
+  if(changed.length&&!analyze(proposed,true).length){sugg={changes:changed.map(g=>[g,cubeData[g],candidate[g]]),note:'Đối chiếu theo 6 tâm và cấu trúc Rubik. Kiểm tra màu thật trước khi áp dụng.'};changed.forEach(g=>marks[g]='sug');}
+  else changed.forEach(g=>marks[g]='unc');
   refresh();
   const nUnc=marks.filter(m=>m==='unc').length,ks=kocStr(),PV=ks?analyze(ks):null;
-  $('camMsg').textContent=`🎯 Đã hiệu chỉnh theo 6 tâm: điều chỉnh ${changed.length} ô, ${nUnc} ô cần kiểm tra (viền vàng). `+
+  $('camMsg').textContent=`Đối chiếu theo 6 tâm: ${changed.length} ô có màu khác dự đoán, ${nUnc} ô cần kiểm tra. Không tự đổi màu đã xác nhận. `+
     (PV===null?'':PV.length?'⚠️ Khối chưa hợp lệ, xem khung báo lỗi và đề xuất sửa.':'✅ Khối hợp lệ về cấu trúc; vẫn đối chiếu màu thật.');
   saveProgress();
 }
@@ -1921,7 +1996,7 @@ function showValid(){
     return;
   }
   const counts=[...'URFDLB'].filter(c=>s.split(c).length!==10);
-  if(counts.length){b.className='vbox bad';b.textContent='⚠️ Mỗi màu phải có đúng 9 ô. Kiểm tra các số Còn/Thừa trong bảng màu.';return;}
+  if(counts.length){b.className='vbox bad';b.innerHTML='⚠️ Mỗi màu phải có đúng 9 ô. Kiểm tra bảng màu.<button class="btn orange" onclick="suggest()">Đề xuất sửa màu</button>';return;}
   const P=analyze(s);
   if(!P.length){ b.className='vbox ok'; b.innerHTML='✅ Khối hợp lệ, có thể giải. Vẫn cần đối chiếu với Rubik thật.'; return; }
   b.className='vbox bad';
@@ -1974,7 +2049,7 @@ function readTune(save=true){
   $('vNoise').textContent=label+' · '+level+'%';
   $('vGr').textContent=Math.round(gridSize*100)+'%';
   if(old.some((v,i)=>Math.abs(v-[expo,contrast,noiseSat,previewTemporal,whiteTh,smooth,gridSize][i])>0.00001)){
-    if(!frozen){if(capFrames){capFrames=null;captureOrigin=null;$('liveBtns').hidden=false;}resetTemporal();liveLighting=null;autoShotAfter=Date.now()+1400;}
+    if(!frozen){if(capFrames){releaseAccum();runHdrRestore();$('liveBtns').hidden=false;}resetTemporal();liveLighting=null;autoShotAfter=Date.now()+1400;}
     if(frozen&&!isOutdoor()&&avgRGB.every(Boolean)){
       const refs=previewReferences(avgRGB[4]);const pred=avgRGB.map(rgb=>predictColor(rgb,refs));
       for(let i=0;i<9;i++)if(i!==4&&!edited[i])detected[i]=pred[i].color;

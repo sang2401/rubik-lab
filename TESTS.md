@@ -44,3 +44,9 @@
 ## V2.4.1 — ratio-matched camera frame
 
 - 13 checks passed: portrait 3:4; landscape 4:3; rotate portrait; wide crop; tall crop; desktop unchanged; small source; 28 source/rotation combinations fill without distortion; center crop portrait; shared transform; pointer mapping remains aligned; geometry invalidates unfinished capture; fullscreen protection retained. JS syntax checked. Geometry checked for 28 source/rotation combinations. No real-phone or visual browser verification yet.
+
+## V2.5
+
+12 accumulation helper simulations passed; inline JS and outdoor module syntax checked. No real device sunlight/HDR benchmark.
+
+Four additional simulated capture integration checks passed: partial capture starts, six clean cells retained, nine clean cells freeze for confirmation, previously confirmed face preserved. No actual camera exposure or browser UI testing.

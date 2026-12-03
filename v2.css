@@ -186,3 +186,7 @@ html,body{height:auto;min-height:100%;overflow:visible}
 @media(max-width:1100px) and (orientation:landscape) and (pointer:coarse){
  #cameraView{--cam-max-h:42vh;--cam-max-h:42dvh;height:auto}
 }
+
+/* V2.5 per-cell progress */
+.scan-accum{padding:8px 10px;border-radius:8px;background:#e9f7ef;color:#17643f;font-weight:700;font-size:12px;text-align:center}
+#mini .accum-saved{box-shadow:0 0 0 2px #159a5c inset}
