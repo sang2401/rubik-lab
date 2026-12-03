@@ -76,3 +76,9 @@ Run `node tests/multi-face.cjs`. 12 checks passed using simulated sticker candid
 ## V3.2.2 — Pretrained model shape correction
 
 Actual pinned model metadata was inspected (7 classes, `[1,11,8400]`). `node tests/yolo-contract.cjs` passes 7 synthetic-tensor checks: real shape accepted, overlapping whole-cube class cannot suppress sticker, only six colors, valid grid, transposed 11-channel output, empty warmup output, informative unsupported-shape error. Previous `node tests/yolo-diagnostic.cjs` passes all 8 checks (15 total). Syntax checks passed. Not real inference or iPhone testing.
+
+
+## V3.2.3 — YOLO song song
+
+- Kiểm tra cú pháp JavaScript và script nội tuyến; chạy lại bộ test tensor YOLO, diagnostic và Multi-Face, cùng `node tests/yolo-parallel.cjs` (Worker giả lập): 8 kiểm tra đạt. Kiểm tra quét nhẹ khi YOLO chưa trả kết quả, chỉ một job YOLO, tiêu thụ seed một lần, reset bỏ kết quả cũ, so khớp sticker và lỗi YOLO không làm mất AI nhẹ.
+- Chưa thử model ONNX thật, tốc độ thực hoặc camera iPhone. Kiểm tra trên thiết bị thật trước khi sử dụng.

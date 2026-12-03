@@ -1,4 +1,10 @@
-# RUBIK LAB V3.0 — Hybrid AI (thử nghiệm)
+# RUBIK LAB V3.2.3 — Hybrid AI (thử nghiệm)
+
+## V3.2.3 — YOLO không chặn camera
+
+- ONNX dùng Worker riêng; nhận diện nhẹ và tracking tiếp tục trong Worker khác. Một lượt YOLO đang chạy, không dồn khung hình; timeout từ 30 giây, tự điều chỉnh tối đa 90 giây, nhịp quét phụ thuộc thiết bị.
+- Kết quả YOLO được đối chiếu từng sticker với ảnh hiện tại, thử optical flow nếu vị trí đã đổi; bỏ kết quả cũ khi đổi mặt, hướng, camera hoặc dừng quét. Không tự tạo sticker thiếu. Giữ kiểm tra lưới, tâm, ánh sáng và xác nhận màu.
+- Trạng thái phân biệt đã nạp, đang quét, số sticker/mặt, nguồn YOLO/tracking/AI nhẹ và lỗi. Giữ model 7 lớp, cache và lựa chọn đồng ý cũ. Chưa thử camera thật hoặc ONNX thật trên iPhone.
 
 Phiên bản nâng cấp từ RUBIK LAB gốc, chạy hoàn toàn trên trình duyệt. Giữ phần quét 6 mặt, lấy mẫu nhiều khung hình, cân bằng trắng, hiệu chỉnh phơi sáng, phân bổ Hungarian và kiểm tra cấu trúc vật lý.
 
