@@ -29,3 +29,7 @@
 
 - 14 mock-media / DOM checks: video detached, fixed preview canvas; detached video starts; no native player mounted, inline flags set; preview independently draws ~30 frames/s in simulation; no preview pixel reads; display FPS measured from paint count; duplicate frame not painted; frame callback available; stale detached callback falls back to media time; capture starts; freeze hides only preview canvas; freeze halts preview drawing; retake resumes preview; retains scanned face; rotation matches canvas dimensions; stop cancels preview and preserves progress.
 - Syntax checked. Not a real Safari/Android/in-app browser fullscreen reproduction or physical FPS test.
+
+## V2.3.2 — bounded camera viewport
+
+- 8 static source checks: source dimensions no longer resize viewport; portrait and landscape height limits; same contained rectangle for both canvases; start/stop always above preview; detached video retained; no duplicated button; separate preview and analysis retained; white balance uses contained mapping. Inline JS syntax checked. No physical phone/browser visual verification; no claim that an embedded browser's native fullscreen policy is overridden.

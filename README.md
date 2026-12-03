@@ -1,6 +1,11 @@
-# RUBIK LAB V2.3.1 — Smart Camera, quét và học giải Rubik 3×3
+# RUBIK LAB V2.3.2 — Smart Camera, quét và học giải Rubik 3×3
 
 Phiên bản nâng cấp từ RUBIK LAB gốc, chạy hoàn toàn trên trình duyệt. Giữ phần quét 6 mặt, lấy mẫu nhiều khung hình, cân bằng trắng, hiệu chỉnh phơi sáng, phân bổ Hungarian và kiểm tra cấu trúc vật lý.
+
+## Khung camera cố định (V2.3.2)
+
+- Giới hạn khung xem trước trên điện thoại theo chiều cao màn hình, tối đa 245 px dọc hoặc 185 px ngang; camera dọc/ngang không còn quyết định chiều cao phần giao diện. Hai canvas cùng căn giữa và giữ tỷ lệ ảnh. Nút bật/tắt camera và đổi camera nằm phía trên khung.
+- Giữ camera nguồn tách khỏi DOM, Smart Scan và luồng vẽ riêng của V2.3.1. Trình duyệt nhúng vẫn có thể áp đặt trình phát video toàn màn hình; thử mở trực tiếp Safari/Chrome nếu gặp trường hợp đó.
 
 ## Sửa lỗi tự mở video toàn màn hình (V2.3.1)
 

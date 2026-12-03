@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUBIK LAB V2.3.1 — Smart Camera &amp; Học giải 3D</title>
+<title>RUBIK LAB V2.3.3 — Smart Camera &amp; Học giải 3D</title>
 <style>
 /* Rubik Lab — desktop-first layout inspired by the supplied reference */
 :root{color-scheme:light;--ink:#22354c;--muted:#77879b;--blue:#1979d6;--blue-deep:#1264b8;--line:#e3eaf3;--shadow:0 12px 35px rgba(50,83,123,.10),0 3px 10px rgba(55,81,122,.055);--tile:clamp(27px,3.02vw,43px)}
@@ -200,20 +200,28 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 }
 .resume-note{padding:5px 8px;background:#e9f8ef;border:1px solid #bce8ca;color:#126a43;font-size:10.5px;line-height:1.35;border-radius:7px}
 /* Critical preview layout is inline, so a cached external stylesheet cannot enlarge the camera. */
-#cameraView{position:relative;overflow:hidden;isolation:isolate;min-width:0}
-#cameraPreview{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:0}
-#cameraView #cv{position:relative;z-index:1;object-fit:contain}
+#cameraView{position:relative;overflow:hidden;isolation:isolate;min-width:0;width:100%;max-width:100%;height:clamp(108px,16.3vh,154px);flex:0 0 auto;margin:0 auto}
+#cameraPreview,#cameraView #cv{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:100%;max-height:100%;aspect-ratio:auto!important;object-fit:contain;object-position:center}
+#cameraPreview{pointer-events:none;z-index:0}
+#cameraView #cv{z-index:1}
+@media(max-width:650px), (max-width:1100px) and (pointer:coarse){
+ #cameraView{max-width:440px;height:clamp(150px,35vh,245px);height:clamp(150px,35dvh,245px)}
+}
+@media(max-width:1100px) and (orientation:landscape) and (pointer:coarse){
+ #cameraView{height:clamp(112px,42vh,185px);height:clamp(112px,42dvh,185px)}
+}
+@media(min-width:651px) and (max-height:740px) and (pointer:fine){#cameraView{height:clamp(88px,13.4vh,120px)}}
 #cameraView.camera-live{background:#172b3b}
 #cameraView.camera-live #cv{background:transparent!important}
 </style>
-<link rel="stylesheet" href="v2.css?v=2.3.1">
+<link rel="stylesheet" href="v2.css?v=2.3.3">
 </head>
 <body>
 <div class="card"><div class="main">
 
 <!-- LEFT: Camera / manual paint controls -->
 <aside class="left" aria-label="Bảng điều khiển Rubik">
-  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V2.3.1 · Smart</span></div>
+  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V2.3.3 · Smart</span></div>
   <div class="resume-note" id="resumeNotice" hidden aria-live="polite"></div>
   <div class="tabs" role="group" aria-label="Chế độ nhập màu">
     <button class="tab" id="tabPaint" type="button" onclick="setMode('paint')">🎨 Tô màu</button>
@@ -226,9 +234,9 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
   </div>
 
   <div class="box" id="camTool">
+    <div class="camera-tools-row" aria-label="Bật tắt và chuyển camera"><button class="btn green" id="btnCam" type="button" onclick="toggleCam()">▶ Bật camera</button><button class="btn blue" id="btnFlipCam" type="button" onclick="flipCamera()">⇄ Đổi cam</button></div>
     <div class="camView" id="cameraView"><canvas id="cameraPreview" hidden aria-hidden="true"></canvas><canvas id="cv" class="cv" aria-label="Hình ảnh camera và khung quét 3 nhân 3"></canvas><div class="camera-corner" aria-hidden="true"></div></div>
     <div class="camera-tools" aria-label="Điều khiển camera">
-      <div class="camera-tools-row"><button class="btn green" id="btnCam" type="button" onclick="toggleCam()">▶ Bật camera</button><button class="btn blue" id="btnFlipCam" type="button" onclick="flipCamera()">⇄ Đổi cam</button></div>
       <label class="camera-device-label" for="cameraDevice">Camera đang chọn</label>
       <select id="cameraDevice" onchange="changeCamera(this.value)" aria-label="Chọn camera trước, sau hoặc webcam"><option value="auto">Tự động · ưu tiên camera sau</option><option value="rear">Camera sau</option><option value="front">Camera trước</option></select>
       <div class="camera-tools-row"><button class="btn gray" id="btnRotateCam" type="button" onclick="rotateCamera()" disabled>↻ Xoay ảnh 90°</button><button class="btn gray" id="btnTorch" type="button" onclick="toggleTorch()" aria-pressed="false" disabled>🔦 Đèn pin</button></div>
@@ -304,7 +312,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="v2-speed"><label for="v2Speed">Tốc độ</label><input id="v2Speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="v2SpeedVal">1.0×</b></div>
     <div class="v2-moves" id="v2Moves" aria-label="Danh sách bước xoay"></div>
     <div class="v2-note">Giữ quy ước mặt ban đầu: U trên, R phải, F trước, D dưới, L trái, B sau. Đổi góc xem không làm thay đổi ký hiệu. Chế độ học bắt đầu từ mặt U (trắng mặc định). Không có camera theo dõi việc xoay thật sau khi quét.</div>
-    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V2.3.1</div>
+    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V2.3.3</div>
   </div>
 </section>
 
@@ -1188,13 +1196,37 @@ function cameraFrameSize(v){return RubikSmart.frameSize(v.videoWidth,v.videoHeig
 function drawCameraFrame(ctx,v,w,h){
   const dw=cameraRotation%2?h:w,dh=cameraRotation%2?w:h;
   ctx.save();ctx.translate(w/2,h/2);ctx.rotate(cameraRotation*Math.PI/2);
-  ctx.drawImage(v,-dw/2,-dh/2,dw,dh);ctx.restore();
+  ctx.drawImage(v.directFrame||v,-dw/2,-dh/2,dw,dh);ctx.restore();
 }
 let analysisCanvas=null,analysisContext=null,smartLastSampleAt=0,smartLastFrameKey=null;
 let videoFrameHandle=null,videoFrameCount=null,videoFrameSerial=0,videoFrameObservedAt=0,smartScanCount=0;
 let previewRaf=null,previewFrames=0,previewLastKey=null,previewLastPaint=0;
 let smartFpsAt=0,smartScanBase=0,smartPreviewBase=0;
 function resetSmartProfile(){smartProfile={hard:false,clean:0,kind:'normal',capture:12,stable:4};captureTarget=12;updateSmartStatus();}
+function directCameraSource(track){
+ const source={videoWidth:0,videoHeight:0,readyState:0,currentTime:0,directFrame:null,closed:false,reader:null,worker:null};
+ let resolveFirst,rejectFirst,settled=false;const first=new Promise((resolve,reject)=>{resolveFirst=resolve;rejectFirst=reject;});
+ const timeout=setTimeout(()=>fail(new Error('Camera không trả khung hình trực tiếp')),2200);
+ function fail(e){if(!settled){settled=true;clearTimeout(timeout);rejectFirst(e);}else if(!source.closed&&window._vid===source){stopCam();cameraNotice='Luồng camera trực tiếp bị ngắt. Bật lại camera.';updateCameraControls();}}
+ function accept(frame){if(source.closed){frame.close?.();return;}source.directFrame?.close?.();source.directFrame=frame;source.videoWidth=frame.displayWidth||frame.codedWidth||frame.width;source.videoHeight=frame.displayHeight||frame.codedHeight||frame.height;source.currentTime++;source.readyState=4;if(!settled){settled=true;clearTimeout(timeout);resolveFirst(source);}}
+ source.pause=()=>{if(source.closed)return;source.closed=true;clearTimeout(timeout);source.directFrame?.close?.();source.directFrame=null;try{source.reader?.cancel()?.catch(()=>{});}catch(e){}if(source.worker){try{source.worker.postMessage({type:'stop'});}catch(e){}const w=source.worker;setTimeout(()=>w.terminate(),200);source.worker=null;}try{source.clone?.stop();}catch(e){}if(!settled){settled=true;rejectFirst(new Error('Camera đã dừng'));}};
+ source.remove=()=>source.pause();
+ try{
+  if(typeof MediaStreamTrackProcessor==='function'){
+   source.reader=new MediaStreamTrackProcessor({track,maxBufferSize:1}).readable.getReader();
+   (async()=>{try{while(!source.closed){const {value,done}=await source.reader.read();if(done)break;accept(value);}if(!source.closed)fail(new Error('Camera đã ngắt'));}catch(e){if(!source.closed)fail(e);}})();
+  }else if(typeof ImageCapture==='function'){
+   const capture=new ImageCapture(track);
+   (async()=>{try{while(!source.closed){const frame=await capture.grabFrame();accept(frame);await new Promise(r=>setTimeout(r,32));}}catch(e){if(!source.closed)fail(e);}})();
+  }else if(typeof Worker==='function'&&typeof track.clone==='function'){
+   const clone=track.clone();source.clone=clone;const worker=new Worker('camera-frames.js?v=2.3.3');source.worker=worker;
+   worker.onmessage=({data:m})=>{if(m.type==='frame'){accept(m.frame);if(!source.closed)worker.postMessage({type:'ack'});}else if(m.type==='error'&&!source.closed)fail(new Error(m.message));else if(m.type==='stopped')worker.terminate();};
+   worker.onerror=e=>{if(!source.closed)fail(new Error(e.message||'Worker camera không hỗ trợ'));};
+   worker.postMessage({type:'start',track:clone},[clone]);
+  }else throw new Error('Trình duyệt không hỗ trợ lấy khung trực tiếp');
+ }catch(e){fail(e);}
+ return first.catch(e=>{source.pause();throw e;});
+}
 function mountCameraVideo(v){
  // Keep video detached, as in V2.2: the user sees only canvases, never a native player.
  v.setAttribute('aria-hidden','true');v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');
@@ -1204,8 +1236,9 @@ function mountCameraVideo(v){
 }
 function syncVideoLayout(){
  const v=window._vid;if(!v||!v.videoWidth||!v.videoHeight||frozen)return false;
- const cv=$('cv'),p=$('cameraPreview'),[w,h]=cameraFrameSize(v),ratio=w+' / '+h;
- if(cv.style.aspectRatio!==ratio)cv.style.aspectRatio=ratio;
+ const cv=$('cv'),p=$('cameraPreview'),[w,h]=cameraFrameSize(v);
+ // Fixed-size viewport; source aspect ratio affects only bitmap geometry.
+ // object-fit:contain keeps the guide and preview aligned for either orientation.
  if(cv.width!==w||cv.height!==h)return false; // scan loop resets sampling on geometry changes
  if(p.width!==w||p.height!==h){p.width=w;p.height=h;previewLastKey=null;}
  const filter='brightness('+Number(expo*aeSoftwareGain).toFixed(2)+') contrast('+contrast.toFixed(2)+') saturate('+noiseSat.toFixed(2)+')';
@@ -1356,7 +1389,12 @@ async function startCamera(){
     const actual=facingOf(getCameraSettings(),camTrack.label||'');
     if((cameraChoice==='front'&&actual==='environment')||(cameraChoice==='rear'&&actual==='user'))throw new Error('Thiết bị không chuyển sang đúng camera yêu cầu.');
     const track=camTrack;
-    v=document.createElement('video');mountCameraVideo(v);v.srcObject=stream;await v.play();
+    try{v=await directCameraSource(track);}catch(e){
+      if(session!==cameraSession){opened.getTracks().forEach(t=>t.stop());return false;}
+      v=document.createElement('video');mountCameraVideo(v);
+      v.addEventListener('webkitbeginfullscreen',()=>{if(session!==cameraSession)return;try{v.webkitExitFullscreen?.();}catch(err){}stopCam();cameraNotice='Trình duyệt ép camera toàn màn hình. Hãy mở link bằng Safari hoặc Chrome trực tiếp.';updateCameraControls();});
+      v.srcObject=stream;await v.play();
+    }
     if(session!==cameraSession){v.pause();v.srcObject=null;v.remove();opened.getTracks().forEach(t=>t.stop());return false;}
     window._vid=v;resetTemporal();
     const identity=cameraIdentity(track);
