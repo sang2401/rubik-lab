@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUBIK LAB V3.2.5 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
+<title>RUBIK LAB V3.2.6 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
 <style>
 /* Rubik Lab — desktop-first layout inspired by the supplied reference */
 :root{color-scheme:light;--ink:#22354c;--muted:#77879b;--blue:#1979d6;--blue-deep:#1264b8;--line:#e3eaf3;--shadow:0 12px 35px rgba(50,83,123,.10),0 3px 10px rgba(55,81,122,.055);--tile:clamp(27px,3.02vw,43px)}
@@ -221,7 +221,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 
 <!-- LEFT: Camera / manual paint controls -->
 <aside class="left" aria-label="Bảng điều khiển Rubik">
-  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V3.2.5 · Multi-Face beta</span></div>
+  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V3.2.6 · Multi-Face beta</span></div>
   <div class="resume-note" id="resumeNotice" hidden><span id="resumeText"></span><div id="resumeActions" class="row"><button class="btn secondary-btn" type="button" onclick="resumeSavedProgress()">Tiếp tục</button><button class="btn secondary-btn" type="button" onclick="discardSavedProgress()">Quét mới</button></div></div>
   <div class="tabs" role="group" aria-label="Chế độ nhập màu">
     <button class="tab on" id="tabCam" type="button" onclick="setMode('cam')">📷 Quét camera</button>
@@ -331,7 +331,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="v2-speed"><label for="v2Speed">Tốc độ</label><input id="v2Speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="v2SpeedVal">1.0×</b></div>
     <div class="v2-moves" id="v2Moves" aria-label="Danh sách bước xoay"></div>
     <div class="v2-note">Giữ quy ước mặt ban đầu: U trên, R phải, F trước, D dưới, L trái, B sau. Đổi góc xem không làm thay đổi ký hiệu. Chế độ học bắt đầu từ mặt U (trắng mặc định). Không có camera theo dõi việc xoay thật sau khi quét.</div>
-    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V3.2.5 · Multi-Face beta</div>
+    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V3.2.6 · Multi-Face beta</div>
   </div>
 </section>
 
@@ -358,6 +358,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 
 <script src="outdoor.js?v=2.5"></script>
 <script src="accum-scan.js?v=2.5"></script>
+<script src="pre-capture.js?v=3.2.6"></script>
 <script src="grid-model.js?v=3.0"></script>
 <script src="grid-auto.js?v=3.2"></script>
 <script src="grid-track.js?v=3.2.4"></script>
@@ -544,6 +545,10 @@ let liveLighting=null,capturedLighting=null,badLightWhileLocked=0,lastRecoveryAt
 const LIGHT_RECOVERY_FRAMES=11, LIGHT_RECOVERY_COOLDOWN=5000;
 
 const CAPTURE_COUNT=12;
+const preCapture=RubikPreCapture.create(RubikAccum);
+let acceptedFrameCanvas=null,acceptedFrameValid=false;
+function clearPreCapture(){preCapture.reset();acceptedFrameValid=false;}
+function preCaptureKey(){return [cameraSession,gridEpoch,step,autoGridEnabled,gridSize,aeLastAdjustmentAt].join(':');}
 let autoShotEnabled=false,autoShotAfter=0,captureOrigin=null,captureTarget=CAPTURE_COUNT;
 let accum=null,previousOptical=null,hdrRestore=null,hdrRestoring=false;
 let autoGridEnabled=true,gridMap=null,gridLastMap=null,gridStable=0,gridReady=false,gridMissing=0,gridDetectCanvas=null,gridDetectCtx=null;
@@ -701,6 +706,7 @@ function previewReferences(centerRgb){
   return refs;
 }
 function resetTemporal(){
+  clearPreCapture();
   avgRGB=Array(9).fill(null);history=Array.from({length:9},()=>[]);
   votes=Array.from({length:9},()=>[]);stableFrames=0;lastRawRGB=null;
   previousEnhancedFrame=null;smartLastSampleAt=0;previousOptical=null;
@@ -1350,12 +1356,20 @@ function showLiveCamera(){
 function freezeCameraPreview(){
  const cv=$('cv'),ctx=cv.getContext('2d');
  ctx.clearRect(0,0,cv.width,cv.height);
- if(analysisCanvas)ctx.drawImage(analysisCanvas,0,0,cv.width,cv.height);
+ const source=acceptedFrameValid?acceptedFrameCanvas:analysisCanvas;
+ if(source)ctx.drawImage(source,0,0,cv.width,cv.height);
  const S=Math.min(cv.width,cv.height)*gridSize;
  drawActiveGuide(ctx,cv.width,cv.height,lastPreviewSamples);
  $('cameraPreview').hidden=true;
  $('cameraView').classList.remove('camera-live');
  updateSmartStatus();$('cameraFps').textContent='Camera tạm dừng xem trước · Đã chụp';
+}
+function rememberAcceptedFrame(){
+ if(!analysisCanvas)return;
+ if(!acceptedFrameCanvas)acceptedFrameCanvas=document.createElement('canvas');
+ if(acceptedFrameCanvas.width!==analysisCanvas.width)acceptedFrameCanvas.width=analysisCanvas.width;
+ if(acceptedFrameCanvas.height!==analysisCanvas.height)acceptedFrameCanvas.height=analysisCanvas.height;
+ acceptedFrameCanvas.getContext('2d').drawImage(analysisCanvas,0,0);acceptedFrameValid=true;
 }
 function getAnalysisContext(w,h){
  if(!analysisCanvas){analysisCanvas=document.createElement('canvas');analysisContext=analysisCanvas.getContext('2d',{willReadFrequently:true});}
@@ -1452,7 +1466,8 @@ function updateScanBrief(){
    else if(autoGridEnabled&&!gridReady){msg='Đang tìm mặt Rubik…';}
    else if(liveLighting&&!liveLighting.ok){msg=liveLighting.message||'Điều chỉnh ánh sáng';kind='warn';}
    else if(stableFrames<stableRequired()||exposureBusy||hdrRestoring){msg='Giữ yên Rubik…';}
-   else if(smartLastSampleAt){msg='Sẵn sàng chụp';kind='good';}
+   else if(preCapture.status().ready&&smartLastSampleAt&&Date.now()-smartLastSampleAt<=700){msg='Sẵn sàng chụp ngay';kind='good';}
+   else if(smartLastSampleAt){msg='AI đang chuẩn bị ảnh…';}
    if(/^(?:Đã hủy chụp|Chưa đủ 9 ô sạch|Rubik đã đổi hướng|Mất lưới|Không đủ mẫu sạch|Quét quá lâu|Cần thấy rõ ô tâm|Camera không xác nhận|Đang chờ ảnh camera|Giữ yên Rubik, đợi ánh sáng)/.test(action)){
     // Show action-specific text only briefly; ordinary scan hints stay hidden.
     if(scanActionMessage!==action){scanActionMessage=action;scanActionUntil=Date.now()+3500;}
@@ -1616,6 +1631,7 @@ function setGridStatus(text,kind='wait'){
  $('mini').classList.toggle('grid-searching',autoGridEnabled&&!!stream&&!gridReady&&!frozen);
 }
 function resetAutoGrid(){
+ clearPreCapture();
  gridEpoch++;inference?.reset();localEngine?.reset();liveYolo=null;blurBlocked=false;visibleFaces=[];
  gridMap=null;gridLastMap=null;gridStable=0;gridReady=false;gridMissing=0;
  setGridStatus(autoGridEnabled?'Đang tìm lưới 3×3':'Căn lưới thủ công','wait');
@@ -1629,6 +1645,7 @@ function setAutoGrid(on){
  updateCameraControls();redrawCameraNow();
 }
 function loseGrid(message){
+ clearPreCapture();
  const wasReady=gridReady;
  liveYolo=null;gridMap=null;gridStable=0;gridReady=false;lastPreviewSamples=null;liveLighting=null;smartLastSampleAt=0;
  if(!accum){
@@ -1916,6 +1933,13 @@ async function tick(){
   detected[4]=faces.find(f=>f.code===steps[step].c).color;
   const centerOK=centerVerified(samples,liveYolo?.[4]);
   liveQuality[4]=!centerOK;liveReasons[4]=centerOK?'Tâm đã xác định':'Cần kiểm tra đúng màu tâm và ánh sáng';
+  // Use the exact accepted analysis image; a later asynchronous tick may be in flight at shutter.
+  rememberAcceptedFrame();
+  if(!accum){
+    if(!exposureBusy&&!hdrRestoring&&!blurBlocked&&Date.now()-aeLastAdjustmentAt>=1000){
+      preCapture.push(samples,{key:preCaptureKey(),frameKey,at:started,now:Date.now(),target:smartProfile.capture,yolo:freshYolo?liveYolo:null});
+    }else preCapture.reset();
+  }
   const poor=samples.filter(s=>s.unreliable).length;
   if(accum)setCamQuality('Đang giữ mẫu tốt, bổ sung các ô còn thiếu','wait');
   else if(!liveLighting.ok&&RubikAccum.canStart(samples)&&stableFrames>=stableRequired())setCamQuality('Có thể bắt đầu quét từng ô · giữ nguyên hướng Rubik','good');
@@ -1931,8 +1955,7 @@ async function tick(){
   }
   updateCameraControls();
   if(accum){
-    if(freshYolo&&liveYolo&&!accum.busy&&!exposureBusy&&Date.now()>=accum.settleUntil&&accum.settleFrames===0)liveYolo.forEach((y,i)=>{if(y?.confidence>=.70&&RubikAccum.good(samples[i])){const vs=accum.yoloVotes[i];vs[y.color]=(vs[y.color]||0)+1;}});
-    processAccum(samples);
+    processAccum(samples,freshYolo?liveYolo:null);
   }else if(autoShotEnabled&&!done.every(Boolean)&&!done[step]&&Date.now()>=autoShotAfter&&
     (!autoGridEnabled||gridReady)&&RubikAccum.canStart(samples)&&stableFrames>=stableRequired()+3&&!exposureBusy&&!hdrRestoring&&Date.now()-aeLastAdjustmentAt>=1100&&expectedCenterLooksRight(samples)){shot(true);}
   return true;
@@ -1946,16 +1969,17 @@ function finishShot(){
   releaseAccum(); // Restore bracketed exposure only after confirmation/retake.
   avgRGB=selected.map(s=>s.rgb.slice());
   const refs=previewReferences(avgRGB[4]),predictions=avgRGB.map(rgb=>predictColor(rgb,refs));
-  detected=predictions.map(p=>p.color);
+  const fusion=predictions.map((p,i)=>RubikPreCapture.fuse(p,state.yoloVotes?.[i]));
+  detected=fusion.map(p=>p.color);
   const expected=faces.find(f=>f.code===steps[step].c).color;detected[4]=expected;
   shotQuality=predictions.map((p,i)=>{
     const s=selected[i],reasons=[...new Set(s.reasons||[])];
     shotOpticalQuality[i]=!!(s.unreliable||s.recovered||s.variation>12);
-    if(p.margin<8)reasons.push('màu gần nhau');
+    if(p.margin<8&&!fusion[i].agrees)reasons.push('màu gần nhau');
     if(p.lowLight)reasons.push('màu tối');
-    if(p.provisional)reasons.push('chưa đủ mẫu tâm');
+    if(p.provisional&&!fusion[i].agrees)reasons.push('chưa đủ mẫu tâm');
     const ys=Object.entries(state.yoloVotes?.[i]||{}).sort((a,b)=>b[1]-a[1]);
-    if(ys[0]&&ys[0][1]>=2&&ys[0][1]>(ys[1]?.[1]||0)&&ys[0][0]!==p.color)reasons.push('YOLO và màu RGB khác nhau');
+    if(fusion[i].conflict||(ys[0]&&ys[0][1]>=2&&ys[0][1]>(ys[1]?.[1]||0)&&ys[0][0]!==p.color))reasons.push('YOLO và màu RGB khác nhau');
     if(multi)reasons.push('đối chiếu mẫu đa phơi sáng');
     else if(recovered)reasons.push('mẫu ghép nhiều khung');
     shotReasons[i]=reasons.join(', ');
@@ -2021,6 +2045,7 @@ function runHdrRestore(){
  })();
 }
 function abortAccum(message){
+ preCapture.reset();
  releaseAccum();runHdrRestore();autoShotAfter=Date.now()+1800;
  $('liveBtns').hidden=false;$('confBtns').hidden=true;$('camMsg').textContent=message;updateAeControls();
 }
@@ -2045,7 +2070,7 @@ function maybeBracket(state,samples){
    else{abortAccum('Camera không xác nhận thay đổi phơi sáng. Đổi góc ánh sáng rồi chụp lại.');}
  });
 }
-function processAccum(samples){
+function processAccum(samples,yolo=null){
  const state=accum;if(!state)return;
  if(Date.now()-state.start>22000){abortAccum('Chưa đủ 9 ô sạch. Đổi ánh sáng hoặc vào bóng râm rồi chụp lại.');return;}
  if(state.busy||exposureBusy||Date.now()<state.settleUntil)return;
@@ -2054,6 +2079,7 @@ function processAccum(samples){
  const result=RubikAccum.ingest(state,samples);
  if(result.kind==='moved'){abortAccum('Rubik đã đổi hướng hoặc lệch ô. Quét lại để tránh ghép nhầm.');return;}
  if(result.kind==='accepted'||result.kind==='complete'){
+   RubikPreCapture.addVotes(state.yoloVotes,yolo,samples,RubikAccum);
    const refs=previewReferences(state.anchor[4]);
    state.cells.forEach((list,i)=>{if(list.length>=state.target&&!state.savedColors[i]){
      const rgb=[0,1,2].map(k=>median(list.map(s=>s.rgb[k])));
@@ -2068,7 +2094,7 @@ function processAccum(samples){
 }
 function shot(automatic=false){
  if(accum){if(!automatic)abortAccum('Đã hủy chụp. Bấm Chụp mặt này để thử lại.');return;}
- if(!stream||frozen||capFrames||cameraOpening||hdrRestoring)return;
+ if(!stream||frozen||capFrames||cameraOpening||hdrRestoring||document.hidden)return;
  if(blurBlocked){$('camMsg').textContent='Ảnh đang nhòe. Giữ yên để camera lấy nét.';return;}
  if(autoGridEnabled&&!gridReady){$('camMsg').textContent='Chưa tìm đủ 9 ô. Đưa mặt Rubik vào camera hoặc tắt Tự tìm 9 ô để căn tay.';return;}
  if(!smartLastSampleAt||Date.now()-smartLastSampleAt>700){$('camMsg').textContent='Đang chờ ảnh camera.';return;}
@@ -2079,12 +2105,23 @@ function shot(automatic=false){
  if(exposureBusy||stableFrames<stableRequired()||Date.now()-aeLastAdjustmentAt<1000){
    $('camMsg').textContent='Giữ yên Rubik, đợi ánh sáng ổn định.';return;
  }
- captureTarget=smartProfile.capture;accum=RubikAccum.create(captureTarget,samples,Date.now());
+ captureTarget=smartProfile.capture;
+ // The rolling evidence includes only distinct, recent, appearance-matched frames.
+ const now=Date.now(),prepared=preCapture.take(samples,{key:preCaptureKey(),target:captureTarget,now});
+ accum=prepared||RubikAccum.create(captureTarget,samples,now);
  if(!accum)return;
- accum.savedColors=Array(9).fill(null);accum.usedPartial=!liveLighting?.ok;accum.autoGrid=autoGridEnabled;accum.yoloVotes=Array.from({length:9},()=>({}));
- capFrames=[];autoShotAfter=Date.now()+2500;$('liveBtns').hidden=false;updateAeControls();
- $('accumProgress').hidden=false;$('accumProgress').textContent='Đang tích lũy 0/9 ô sạch';
- $('camMsg').textContent='Giữ đúng mặt Rubik trong khung.';
+ accum.savedColors=Array(9).fill(null);accum.usedPartial=!!accum.usedPartial||!liveLighting?.ok;accum.autoGrid=autoGridEnabled;accum.yoloVotes=accum.yoloVotes||RubikPreCapture.emptyVotes();
+ const refs=previewReferences(accum.anchor[4]);
+ accum.cells.forEach((list,i)=>{if(list.length>=accum.target){
+   const rgb=[0,1,2].map(k=>median(list.map(s=>s.rgb[k])));
+   accum.savedColors[i]=i===4?faces.find(f=>f.code===steps[step].c).color:RubikPreCapture.fuse(predictColor(rgb,refs),accum.yoloVotes[i]).color;
+ }});
+ capFrames=[];autoShotAfter=now+2500;$('liveBtns').hidden=false;updateAeControls();
+ if(RubikAccum.complete(accum)){finishShot();return;}
+ // Reuse incomplete evidence and continue only for the remaining samples.
+ const saved=RubikAccum.counts(accum).filter(n=>n>=accum.target).length;
+ $('accumProgress').hidden=false;$('accumProgress').textContent='Đã giữ '+saved+'/9 ô sạch';
+ $('camMsg').textContent='Giữ đúng mặt Rubik trong khung.';updateCameraControls();
 }
 function retake(){
   releaseAccum();resetAutoGrid();frozen=false;capFrames=null;captureOrigin=null;centerWarning=false;centerAccepted=false;capturedLighting=null;liveLighting=null;autoShotAfter=Date.now()+1400;shotReasons.fill('');

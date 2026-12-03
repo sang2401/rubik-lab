@@ -1,0 +1,45 @@
+const A=require('../accum-scan.js'),P=require('../pre-capture.js');
+const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n);}
+const colors=[[205,205,205],[208,42,32],[30,85,190],[220,110,28],[32,85,190],[210,195,25],[30,165,70],[30,85,190],[205,42,35]];
+function samples(changed=false,missing=-1){return colors.map((rgb,i)=>({rgb:changed&&i===0?[22,170,40]:rgb.slice(),variation:2,blocking:i===missing,reasons:[]}));}
+const labels=['W','R','B','O','B','Y','G','B','R'];
+const yolo=labels.map(color=>({color,confidence:.91}));
+const cache=P.create(A);
+function push(i,extra={}){return cache.push(samples(),{key:'face1',frameKey:String(i),at:i*100,now:i*100,target:12,yolo:i%4===0?yolo:null,...extra});}
+for(let i=1;i<=12;i++)push(i);
+ok(cache.status(1200).ready,'12 distinct preview frames ready before shutter');
+ok(cache.status(1200).aiCells===9,'three independent model results form consensus');
+const prepared=cache.take(samples(),{key:'face1',target:12,now:1250});
+ok(A.complete(prepared)&&A.finish(prepared).length===9,'shutter immediately consumes complete evidence');
+ok(prepared.yoloVotes[0].W===3,'tracking frames do not multiply YOLO votes');
+ok(prepared.start===1250&&!cache.status(1250).ready,'take resets cache and starts capture timeout now');
+for(let i=20;i<25;i++)push(i);
+const partial=cache.take(samples(),{key:'face1',target:12,now:2450});
+ok(!A.complete(partial)&&A.counts(partial).every(n=>n===5),'partial evidence is preserved at shutter');
+for(let i=0;i<7;i++)A.ingest(partial,samples());
+ok(A.complete(partial),'remaining samples only, not restart');
+for(let i=30;i<42;i++)push(i);
+push(42,{frameKey:'42'});push(42,{frameKey:'42'});
+ok(cache.status(4200).frames===13,'duplicate frame is not counted twice');
+cache.push(samples(true),{key:'face1',frameKey:'43',at:4300,now:4300,target:12});
+ok(cache.status(4300).frames===1&&!cache.status(4300).ready,'changed sticker clears prior face');
+ok(cache.take(samples(true),{key:'face2',target:12,now:4350})===null,'face or geometry key change cannot reuse evidence');
+for(let i=50;i<62;i++)push(i);
+ok(cache.take(samples(),{key:'face1',target:12,now:6900})===null,'stale preview cannot be captured');
+for(let i=70;i<82;i++)push(i,{target:16});
+ok(!cache.status(8100).ready,'difficult lighting retains 16-frame requirement');
+for(let i=82;i<86;i++)push(i,{target:16});
+ok(cache.status(8500).ready,'16 distinct frames complete difficult-light capture');
+cache.reset();
+for(let i=90;i<102;i++)cache.push(samples(false,8),{key:'face1',frameKey:String(i),at:i*100,now:i*100,target:12,yolo});
+ok(cache.status(10100).saved===8&&!cache.status(10100).ready,'unusable sticker cannot be manufactured by YOLO');
+const missing=cache.take(samples(false,8),{key:'face1',target:12,now:10120});
+ok(A.counts(missing)[8]===0&&!missing.yoloVotes[8].R,'bad optical samples cast no model votes');
+ok(P.consensus({R:2})===null&&P.consensus({R:3,O:2})===null,'insufficient or conflicting model votes are not consensus');
+ok(P.fuse({color:'R',margin:4,provisional:true},{O:4}).color==='O'&&P.fuse({color:'R',margin:4,provisional:true},{O:4}).conflict,'strong AI assists uncertain RGB but flags disagreement');
+ok(P.fuse({color:'R',margin:20,provisional:false},{O:4}).color==='R','strong RGB not overridden by contradictory AI');
+ok(P.fuse({color:'R',margin:4,provisional:true},{R:4}).agrees,'repeated model agrees with RGB');
+cache.reset();push(110);push(118);
+ok(cache.status(11800).frames===1,'long gap resets evidence');
+module.exports=checks;
+if(require.main===module)console.log(JSON.stringify(checks,null,2));

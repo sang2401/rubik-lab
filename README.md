@@ -1,4 +1,11 @@
-# RUBIK LAB V3.2.5 — Hybrid AI
+# RUBIK LAB V3.2.6 — Hybrid AI
+
+## V3.2.6 — Smart Instant Capture
+
+- Khi camera đang quét, tự tích lũy RGB từ các khung hình thật khác nhau cùng phiếu YOLO mới, không đợi nút Chụp. Cửa sổ cuộn tối đa 36 khung/6,5 giây; phải còn khung mới trong 700 ms. Đổi mặt, mất lưới, đổi hình học, phơi sáng hoặc mẫu không khớp sẽ loại dữ liệu cũ.
+- Bấm Chụp: nếu đủ 12 mẫu/ô (16 khi khó) và các điều kiện an toàn hiện tại đạt thì đóng băng ngay; nếu thiếu, giữ mẫu đã có và chỉ thu thêm phần còn thiếu. Hình đóng băng là ảnh phân tích hợp lệ gần nhất, không phải ảnh đang chờ AI.
+- Chỉ tính mỗi kết quả YOLO mới có confidence >= 0,80 một phiếu trên ô có mẫu quang học hợp lệ; đồng thuận ít nhất 3 phiếu và >= 80%. YOLO hỗ trợ màu RGB chưa chắc chắn; bất đồng luôn đánh dấu cần đối chiếu, không ghi đè màu RGB đáng tin cậy. Không huấn luyện lại model. Giữ V3.2.5 và quét bù/HDR có kiểm tra.
+- Chưa đo tốc độ hay kiểm thử trên iPhone thật.
 
 ## V3.2.5 — Giao diện quét gọn
 

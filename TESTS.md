@@ -93,3 +93,8 @@ Actual pinned model metadata was inspected (7 classes, `[1,11,8400]`). `node tes
 ## V3.2.5 — Giao diện quét gọn
 
 - Kiểm tra cú pháp script và 25 kiểm tra cấu trúc/logic: thứ tự nút, ID duy nhất, chẩn đoán thu gọn, xác minh tâm độc lập, trạng thái khởi động, không lưu mẫu. Chưa thử giao diện hoặc camera trên iPhone thật.
+
+
+## V3.2.6 — Smart Instant Capture
+
+- Kiểm tra cú pháp JS và script nội tuyến, 20 kiểm tra `node tests/pre-capture.cjs`, 2 kiểm tra mô phỏng luồng nút Chụp thực tế (đủ mẫu kết thúc ngay, thiếu mẫu tiếp tục); chạy lại 58 kiểm tra YOLO/Multi-Face. Chưa kiểm thử camera, ONNX thực hoặc độ trễ thực trên iPhone.
