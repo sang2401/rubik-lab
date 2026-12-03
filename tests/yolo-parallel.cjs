@@ -17,7 +17,7 @@ async function run(){
  ok(r.yoloBusy&&client.loaded(),'light frame returns while YOLO is pending');
  await client.frame(image());ok(requests===1,'only one YOLO request in flight');
  reply(pending.w,pending.m,makeSeed());await Promise.resolve();await Promise.resolve();
- await client.frame(image());await client.frame(image());ok(seedCount===1,'YOLO seed consumed exactly once');
+ await client.frame(image());await client.frame(image());ok(seedCount===1,'YOLO seed transferred exactly once');
  client.reset();await client.frame(image());const p=pending;client.reset();reply(p.w,p.m,makeSeed());await Promise.resolve();await Promise.resolve();
  await client.frame(image());ok(seedCount===1,'reset discards stale asynchronous result');
  pending.w.onmessage({data:{id:pending.m.id,error:'mock ONNX error'}});await Promise.resolve();await Promise.resolve();await Promise.resolve();

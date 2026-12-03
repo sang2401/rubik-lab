@@ -1,4 +1,4 @@
-/* V3.2.3: isolated worker channels, one in-flight job per channel. */
+/* V3.2.4: isolated worker channels, one in-flight job per channel. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RubikInference=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 function channel(factory,onFailure){
@@ -58,8 +58,8 @@ function create(lightFactory,yoloFactory,onFailure=()=>{},onYoloUpdate=()=>{}){
  }
  async function frame(image,options={}){
   const e=epoch; schedule(image);
-  const buffer=image.data.buffer,fields={width:image.width,height:image.height,buffer,expected:options.expected||null,capturing:!!options.capturing},transfer=[buffer];
-  // A model result is consumed at most once. The worker revalidates it against this new image.
+  const buffer=image.data.buffer,fields={width:image.width,height:image.height,buffer,expected:options.expected||null,capturing:!!options.capturing,modelReady:loaded},transfer=[buffer];
+  // Transfer each new model result once; the light worker keeps a bounded, revalidated reference.
   if(seed){fields.seed=seed;transfer.push(seed.buffer);seed=null;}
   const r=await light.request('frame',fields,transfer,6000);
   if(e!==epoch)return null;

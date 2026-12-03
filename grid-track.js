@@ -136,13 +136,13 @@ function selectFace(faces,image,G,O,expected,prior=null,strict=false){
   }catch(e){/* incomplete/out-of-frame face rejected */}
  }
  const outlines=candidates.map(f=>({map:f.map,color:f.centerColor,match:f.match}));
- if(!candidates.length)return {kind:'lost',faces:outlines};
+ if(!candidates.length)return {kind:'lost',faces:outlines,reason:'sample-failed'};
  const matching=candidates.filter(f=>f.match&&!f.orientationAmbiguous);
  let chosen=null;
  if(matching.length===1)chosen=matching[0];
  else if(matching.length>1&&prior){const close=matching.filter(f=>G.compatible(prior,f.map));if(close.length===1)chosen=close[0];}
  else if(candidates.length===1&&!strict&&!candidates[0].orientationAmbiguous)chosen=candidates[0];
- if(!chosen)return {kind:'choose',faces:outlines,reason:matching.length>1?'ambiguous':'center-or-orientation'};
+ if(!chosen)return {kind:'choose',faces:outlines,reason:matching.length>1?'ambiguous':candidates.some(f=>f.orientationAmbiguous)?'orientation':'center-or-orientation'};
  if(strict&&prior&&!G.compatible(prior,chosen.map))return {kind:'choose',faces:outlines,reason:'face-changed'};
  return {kind:'ok',chosen,faces:outlines};
 }
@@ -172,7 +172,7 @@ function create(G,O,model){
    multiSeen=found.length>1;
    const selection=selectFace(found,image,G,O,expected,prior,!!options.capturing);
    if(selection.kind!=='ok'){
-    previous=null;map=null;age=0;sinceDetect=0;return selection;
+    previous=null;map=null;age=0;sinceDetect=0;return {...selection,source};
    }
    const selected=selection.chosen,located=G.scaleMap(selected.map,small.width/image.width,small.height/image.height);
    // A changed face is never merged into a capture; UI also checks geometry.

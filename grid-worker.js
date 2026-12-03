@@ -1,14 +1,16 @@
-/* V3.2.3: lightweight recognition and tracking; ONNX runs separately. */
+/* V3.2.4: lightweight recognition and tracking; ONNX runs separately. */
 'use strict';
-importScripts('outdoor.js?v=2.5','grid-model.js?v=3.0','grid-auto.js?v=3.2','grid-track.js?v=3.2','yolo-bridge.js?v=3.2.3');
+importScripts('outdoor.js?v=2.5','grid-model.js?v=3.0','grid-auto.js?v=3.2','grid-track.js?v=3.2.4','yolo-bridge.js?v=3.2.4');
 const engine=RubikTrack.create(RubikGrid,RubikOutdoor,RubikGridModel);
+const cache=RubikYoloBridge.createCache(RubikGrid,RubikTrack);
 function handle(m){
- if(m.kind==='reset'){engine.reset();return {kind:'reset'};}
+ if(m.kind==='reset'){engine.reset();cache.reset();return {kind:'reset'};}
  if(m.kind!=='frame')throw Error('Unknown request');
  const {width,height,buffer}=m;
  if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width*height>480*480||!(buffer instanceof ArrayBuffer)||buffer.byteLength!==width*height*4)throw Error('Invalid frame');
  const image={width,height,data:new Uint8ClampedArray(buffer)};
- const external=RubikYoloBridge.reproject(m.seed,image,RubikGrid,RubikTrack);
- return {...engine.process(image,external,{expected:m.expected,capturing:m.capturing===true}),validatedFaces:external.length};
+ const evidence=cache.update(image,m.seed,{expected:m.expected,modelReady:m.modelReady===true});
+ const result=engine.process(image,evidence.faces,{expected:m.expected,capturing:m.capturing===true});
+ return {...result,source:result.source==='yolo'&&!evidence.fresh?'yolo-hold':result.source,validatedFaces:evidence.faces.length,yoloValidation:evidence.state};
 }
-self.onmessage=e=>{const m=e.data||{};try{self.postMessage({id:m.id,result:handle(m)});}catch(err){engine.reset();self.postMessage({id:m.id,error:String(err?.message||err)});}};
+self.onmessage=e=>{const m=e.data||{};try{self.postMessage({id:m.id,result:handle(m)});}catch(err){engine.reset();cache.reset();self.postMessage({id:m.id,error:String(err?.message||err)});}};

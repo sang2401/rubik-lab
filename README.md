@@ -1,4 +1,10 @@
-# RUBIK LAB V3.2.3 — Hybrid AI (thử nghiệm)
+# RUBIK LAB V3.2.4 — Hybrid AI (thử nghiệm)
+
+## V3.2.4 — Ưu tiên lưới YOLO qua nhiều khung hình
+
+- Worker nhận diện giữ ảnh gốc/kết quả YOLO đã đối chiếu tối đa 2,5 giây. Mỗi khung hình mới phải kiểm tra lại cả 9 ô; hỗ trợ optical flow và dịch chuyển nhỏ trong phạm vi 0,3 ô (tối đa 24 px mỗi trục). Không lưu lưới không khớp hoặc hết hạn; xóa khi đổi mặt/camera/hướng hoặc tắt model.
+- YOLO mới hoặc YOLO duy trì hợp lệ được ưu tiên trước AI nhẹ. Vẽ lưới vàng khi chưa ổn định, xanh khi đủ 3 khung hình hợp lệ; chỉ tính mỗi lần dự đoán YOLO mới một phiếu màu. Giữ nguyên xác nhận mặt, kiểm tra ánh sáng, độ nhòe, kiểm tra màu tâm và Multi-Face.
+- Hiển thị lý do không dùng được lưới, phân biệt lần quét YOLO gần nhất với kết quả đã khớp ảnh hiện tại. Chưa xác nhận trên camera iPhone thật.
 
 ## V3.2.3 — YOLO không chặn camera
 

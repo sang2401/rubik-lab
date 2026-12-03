@@ -82,3 +82,9 @@ Actual pinned model metadata was inspected (7 classes, `[1,11,8400]`). `node tes
 
 - Kiểm tra cú pháp JavaScript và script nội tuyến; chạy lại bộ test tensor YOLO, diagnostic và Multi-Face, cùng `node tests/yolo-parallel.cjs` (Worker giả lập): 8 kiểm tra đạt. Kiểm tra quét nhẹ khi YOLO chưa trả kết quả, chỉ một job YOLO, tiêu thụ seed một lần, reset bỏ kết quả cũ, so khớp sticker và lỗi YOLO không làm mất AI nhẹ.
 - Chưa thử model ONNX thật, tốc độ thực hoặc camera iPhone. Kiểm tra trên thiết bị thật trước khi sử dụng.
+
+
+## V3.2.4 — Duy trì lưới YOLO
+
+- Kiểm tra cú pháp JS và chạy lại YOLO contract, diagnostic, Multi-Face và YOLO song song. `node tests/yolo-hold.cjs`: 23 kiểm tra đạt trên ảnh tổng hợp, bao gồm duy trì 5 khung hình, ổn định ít nhất 3 khung, dịch chuyển nhỏ, đổi sticker, hết hạn, reset, đổi mặt, tắt model và từ chối kết quả không khớp.
+- Chưa kiểm thử camera iPhone thật hoặc ONNX thật. Giữ chặn ảnh nhòe, sai mặt và xác nhận màu.
