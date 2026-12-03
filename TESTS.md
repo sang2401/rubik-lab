@@ -103,3 +103,8 @@ Actual pinned model metadata was inspected (7 classes, `[1,11,8400]`). `node tes
 ## V3.2.7 — Adaptive Binary Vision
 
 - Kiểm tra cú pháp và 20 kiểm tra mới (`node tests/binary-vision.cjs`): ngưỡng, biên, lưới đủ 9 ô, nền/sọc âm tính, ưu tiên YOLO, giữ RGB, lóa cục bộ, trắng/đỏ không lóa, mất dữ liệu và chặn phiếu YOLO khi quang học nghi ngờ. Chạy lại bộ pre-capture, YOLO, Multi-Face và 20 assert outdoor.test. Sửa lỗi hồi quy cũ: hai vùng cháy nặng vẫn được phục hồi ở V3.2.6. Chưa xác nhận ONNX/camera thật hoặc ảnh lóa 100% của người dùng.
+
+
+## V3.2.8 — Adaptive Color Recovery
+
+- 30 kiểm tra mới, 5 kiểm tra phân loại LAB/RGB thật của app trên 65% màn sương trung tính, 20 pre-capture, 20 binary-vision và 20 assert outdoor; kiểm tra cú pháp. Chưa đo ảnh thực iPhone hoặc ONNX thật.

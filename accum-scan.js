@@ -57,14 +57,14 @@ function representative(list){
  const by=new Map();
  for(const s of list){if(!by.has(s.level))by.set(s.level,[]);by.get(s.level).push(s);}
  const groups=[...by.values()];
- const quality=g=>median(g.map(s=>Math.abs(max(s.rgb)-170)/255+(s.recovered?.12:0)+(s.unreliable?.12:0)+(s.glare||0)*.5+(s.dark||0)*.5+(s.variation||0)/500));
+ const quality=g=>median(g.map(s=>Math.abs(max(s.rgb)-170)/510+(s.recovered?.20:0)+(s.unreliable?.18:0)+(s.washed?.28:0)+(s.glare||0)*1.2+(s.specular||0)*1.3+(s.reflectionPatches||0)*.06+(s.dark||0)*.7+(s.variation||0)/500));
  groups.sort((a,b)=>(b.length>=3)-(a.length>=3)||quality(a)-quality(b)||b.length-a.length);
  const g=groups[0],rgb=[0,1,2].map(k=>median(g.map(s=>s.rgb[k])));
  const variation=median(g.map(s=>Math.hypot(...s.rgb.map((v,k)=>v-rgb[k]))));
  const reasons=[...new Set(g.flatMap(s=>s.reasons||[]))];
  if(groups.length>1)reasons.push('nhiều mức phơi sáng');
  if(variation>12)reasons.push('mẫu màu dao động');
- return {...g[0],rgb,variation,blocking:false,weak:false,severeGlare:false,severeDark:false,mixed:false,unreliable:g.some(s=>s.unreliable)||groups.length>1||variation>12,reasons,levels:groups.length,sampleCount:list.length};
+ return {...g[0],rgb,variation,washed:g.some(s=>s.washed),blocking:false,weak:false,severeGlare:false,severeDark:false,mixed:false,unreliable:g.some(s=>s.unreliable)||groups.length>1||variation>12,reasons,levels:groups.length,sampleCount:list.length};
 }
 function finish(state){if(!complete(state))return null;return state.cells.map(representative);}
 // Try distinct, bounded exposure levels only for still-missing stickers.

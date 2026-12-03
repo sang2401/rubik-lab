@@ -6,7 +6,7 @@ const emptyVotes=()=>Array.from({length:9},()=>({}));
 function addVotes(votes,stickers,samples,A){
  if(!Array.isArray(stickers)||stickers.length!==9)return;
  stickers.forEach((y,i)=>{
-  if(y&&COLORS.includes(y.color)&&Number.isFinite(y.confidence)&&y.confidence>=.80&&A.good(samples[i])&&!samples[i].recovered&&!samples[i].unreliable&&!(samples[i].glare>.025)&&!(samples[i].specular>.015)&&!samples[i].reflectionPatches)votes[i][y.color]=(votes[i][y.color]||0)+1;
+  if(y&&COLORS.includes(y.color)&&Number.isFinite(y.confidence)&&y.confidence>=.80&&A.good(samples[i])&&!samples[i].washed&&!samples[i].recovered&&!samples[i].unreliable&&!(samples[i].glare>.025)&&!(samples[i].specular>.015)&&!samples[i].reflectionPatches)votes[i][y.color]=(votes[i][y.color]||0)+1;
  });
 }
 function consensus(votes){
@@ -18,7 +18,7 @@ function consensus(votes){
 function fuse(prediction,votes,optical=null){
  const ai=consensus(votes);
  if(!ai)return {color:prediction.color,agrees:false,conflict:false,usedYolo:false};
- const clean=!optical||!optical.unreliable&&!optical.recovered&&!optical.blocking&&!(optical.glare>.025)&&!(optical.specular>.015)&&!optical.reflectionPatches;
+ const clean=!optical||!optical.washed&&!optical.unreliable&&!optical.recovered&&!optical.blocking&&!(optical.glare>.025)&&!(optical.specular>.015)&&!optical.reflectionPatches;
  if(ai.color===prediction.color)return {color:prediction.color,agrees:clean,conflict:false,usedYolo:false};
  // A repeated high-confidence AI prediction can assist an uncertain RGB result.
  // Disagreement is ALWAYS flagged for human review; never override strong RGB.
@@ -80,7 +80,8 @@ function create(A,{maxAge=6500,maxFrames=36,freshMs=700}={}){
   const result=state;result.start=now;result.lastBracket=now;result.mismatches=0;
   reset();return result;
  }
- return {push,take,status,reset};
+ function evidence(now=Date.now()){return valid(now)?state.yoloVotes.map(v=>({...v})):emptyVotes();}
+ return {push,take,status,reset,evidence};
 }
 return {create,addVotes,emptyVotes,consensus,fuse};
 });

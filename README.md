@@ -1,4 +1,11 @@
-# RUBIK LAB V3.2.7 — Hybrid AI + Adaptive Binary Vision
+# RUBIK LAB V3.2.8 — Adaptive Color Recovery
+
+## V3.2.8 — Adaptive Color Recovery
+
+- So khớp LAB/RGB và hướng sắc độ còn lại của màu sáng bạc. Mẫu danh nghĩa chỉ làm dự đoán tạm khi thiếu tâm thật. Màu bạc vẫn đánh dấu kiểm tra, không tăng bão hòa nhân tạo hoặc phục hồi dữ liệu đã cháy.
+- Chỉ dùng tâm đáng tin cậy để hiệu chuẩn. Khi thiếu tâm tốt, AutoFix dùng tham chiếu tạm và đánh dấu ô cần kiểm tra.
+- Lưu phiếu YOLO sạch theo từng ô, dùng khi xem trước và đối chiếu 54 ô. Giữ 9 ô/màu, kiểm tra cấu trúc, giữ ô chỉnh tay và không tự áp dụng đề xuất. Dữ liệu lưu cũ tương thích.
+- Thêm gợi ý hạ phơi sáng thật nếu tâm màu sáng bạc và nhiều ô tương tự, qua AE hiện tại nếu hỗ trợ. HDR ưu tiên nhóm mẫu ít bạc/lóa; chưa thêm vòng quét đa phơi sáng độc lập trước Chụp, bộ đệm vẫn đặt lại khi đổi phơi sáng để tránh trộn mặt. Giữ nhị phân, Multi-Face, YOLO và chụp tức thì.
 
 ## V3.2.7 — Adaptive Binary Vision + Glare Mask
 
