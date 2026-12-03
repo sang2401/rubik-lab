@@ -1,4 +1,4 @@
-/* RUBIK LAB: local ONNX adapter for six-class YOLO11n detection.
+/* RUBIK LAB: local ONNX adapter for six sticker colors + whole-cube YOLO11n detection.
  * Source contract: Super-Morse/rubiks-visual-detector @ b2ed9246c3259dd684b69e36170292bc88a2e02c
  * Original model/code licensing must be checked before distribution. No weights included.
  */
@@ -22,13 +22,18 @@ function iou(a,b){
 }
 function decode(output,p,threshold=.45){
  const d=output?.data,shape=output?.dims;
- if(!d||!shape||shape.length!==3||shape[0]!==1||!(shape[1]===10||shape[2]===10))throw Error('Expected six-class YOLO output [1,10,N] or [1,N,10]');
- const channel=shape[1]===10,n=channel?shape[2]:shape[1];
- if(n<1||n>50000||d.length!==n*10)throw Error('Invalid output size');
- const at=(i,k)=>d[channel?k*n+i:i*10+k],boxes=[];
+ // Pinned upstream ONNX metadata: names 0..5 are sticker colors;
+ // class 6 is rubik_cube. The actual output is [1,11,8400].
+ // Continue supporting the older six-class export. Reject unrelated shapes.
+ const isChannel=v=>v===10||v===11;
+ if(!d||!shape||shape.length!==3||shape[0]!==1||!(isChannel(shape[1])||isChannel(shape[2])))throw Error('YOLO output không tương thích: '+(shape?Array.from(shape).join('×'):'không có kích thước')+'; cần 10 hoặc 11 kênh');
+ const channel=isChannel(shape[1]),channels=channel?shape[1]:shape[2],n=channel?shape[2]:shape[1],classes=channels-4;
+ if(!Number.isInteger(n)||n<1||n>50000||d.length!==n*channels)throw Error('Invalid output size');
+ const at=(i,k)=>d[channel?k*n+i:i*channels+k],boxes=[];
  for(let i=0;i<n;i++){
-  let conf=-1,cls=0;for(let c=0;c<6;c++){const s=at(i,4+c);if(s>conf){conf=s;cls=c;}}
-  if(!Number.isFinite(conf)||conf<threshold||conf>1.001)continue;
+  let conf=-1,cls=0;for(let c=0;c<classes;c++){const s=at(i,4+c);if(s>conf){conf=s;cls=c;}}
+  // Whole-cube detections must not enter sticker NMS or nine-cell fitting.
+  if(cls>=COLORS.length||!Number.isFinite(conf)||conf<threshold||conf>1.001)continue;
   const [cx,cy,w,h]=[0,1,2,3].map(k=>at(i,k));
   if(![cx,cy,w,h].every(Number.isFinite)||w<=0||h<=0)continue;
   const x1=clamp((cx-w/2-p.left)/p.sx,0,p.width),x2=clamp((cx+w/2-p.left)/p.sx,0,p.width),y1=clamp((cy-h/2-p.top)/p.sy,0,p.height),y2=clamp((cy+h/2-p.top)/p.sy,0,p.height);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUBIK LAB V3.2.1 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
+<title>RUBIK LAB V3.2.2 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
 <style>
 /* Rubik Lab — desktop-first layout inspired by the supplied reference */
 :root{color-scheme:light;--ink:#22354c;--muted:#77879b;--blue:#1979d6;--blue-deep:#1264b8;--line:#e3eaf3;--shadow:0 12px 35px rgba(50,83,123,.10),0 3px 10px rgba(55,81,122,.055);--tile:clamp(27px,3.02vw,43px)}
@@ -221,7 +221,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 
 <!-- LEFT: Camera / manual paint controls -->
 <aside class="left" aria-label="Bảng điều khiển Rubik">
-  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V3.2.1 · Multi-Face beta</span></div>
+  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V3.2.2 · Multi-Face beta</span></div>
   <div class="resume-note" id="resumeNotice" hidden aria-live="polite"></div>
   <div class="tabs" role="group" aria-label="Chế độ nhập màu">
     <button class="tab on" id="tabCam" type="button" onclick="setMode('cam')">📷 Quét camera</button>
@@ -267,7 +267,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
         <label for="modelFile">Chọn best.onnx trên thiết bị (tắt camera trước)</label>
         <input id="modelFile" type="file" accept=".onnx,application/octet-stream" onchange="loadYoloFile(this.files[0])">
         <button class="btn secondary-btn" id="modelUnload" type="button" onclick="unloadYolo()" disabled>Tắt YOLO tự động và xóa cache</button>
-        <small>Model 6 lớp W, Y, G, B, R, O: <a href="https://github.com/Super-Morse/rubiks-visual-detector/tree/b2ed9246c3259dd684b69e36170292bc88a2e02c/app/infrastructure/models" target="_blank" rel="noopener noreferrer">Rubik's Visual Detector</a>. Chỉ sử dụng khi có quyền theo <a href="https://www.ultralytics.com/license" target="_blank" rel="noopener noreferrer">giấy phép Ultralytics</a>. Ảnh và trọng số không gửi lên máy chủ. Khi đồng ý, tải model từ GitHub gốc, thư viện từ CDN; lưu model trên thiết bị và tự nạp lại lần sau. Có thể tắt và xóa cache bất cứ lúc nào.</small>
+        <small>Model gốc 7 lớp: W, Y, G, B, R, O và rubik_cube (toàn khối): <a href="https://github.com/Super-Morse/rubiks-visual-detector/tree/b2ed9246c3259dd684b69e36170292bc88a2e02c/app/infrastructure/models" target="_blank" rel="noopener noreferrer">Rubik's Visual Detector</a>. Chỉ sử dụng khi có quyền theo <a href="https://www.ultralytics.com/license" target="_blank" rel="noopener noreferrer">giấy phép Ultralytics</a>. Ảnh và trọng số không gửi lên máy chủ. Khi đồng ý, tải model từ GitHub gốc, thư viện từ CDN; lưu model trên thiết bị và tự nạp lại lần sau. Có thể tắt và xóa cache bất cứ lúc nào.</small>
       </div>
       <label class="camera-device-label" for="cameraDevice">Camera đang chọn</label>
       <select id="cameraDevice" onchange="changeCamera(this.value)" aria-label="Chọn camera trước, sau hoặc webcam"><option value="auto">Tự động · ưu tiên camera sau</option><option value="rear">Camera sau</option><option value="front">Camera trước</option></select>
@@ -327,7 +327,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="v2-speed"><label for="v2Speed">Tốc độ</label><input id="v2Speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="v2SpeedVal">1.0×</b></div>
     <div class="v2-moves" id="v2Moves" aria-label="Danh sách bước xoay"></div>
     <div class="v2-note">Giữ quy ước mặt ban đầu: U trên, R phải, F trước, D dưới, L trái, B sau. Đổi góc xem không làm thay đổi ký hiệu. Chế độ học bắt đầu từ mặt U (trắng mặc định). Không có camera theo dõi việc xoay thật sau khi quét.</div>
-    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V3.2.1 · Multi-Face beta</div>
+    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V3.2.2 · Multi-Face beta</div>
   </div>
 </section>
 
@@ -1598,7 +1598,7 @@ function showAiDetection(result){
 function updateEngineStatus(){const el=$('aiEngineStatus');if(el){const status=modelBusy?'Đang nạp AI · chưa quét YOLO':inference?.loaded()?'YOLO11n sẵn sàng · AI nhẹ dự phòng':inferenceFailed?'AI nhẹ · Worker không khả dụng':'AI nhẹ · YOLO chưa nạp';if(el.textContent!==status)el.textContent=status;}}
 function getInference(){
  if(inferenceFailed||typeof Worker==='undefined'||typeof RubikInference==='undefined')return null;
- if(!inference)inference=RubikInference.create(()=>new Worker('grid-worker.js?v=3.2.1'),()=>{
+ if(!inference)inference=RubikInference.create(()=>new Worker('grid-worker.js?v=3.2.2'),()=>{
    inferenceFailed=true;setModelStatus('Worker lỗi · dùng AI nhẹ. Nạp lại model để thử lại.');
  });
  return inference;
@@ -1643,7 +1643,7 @@ function cancelYoloAuto(){
 }
 async function loadYoloFile(file){
  if(!file||stream||cameraOpening||modelBusy)return;
- if(!/\.onnx$/i.test(file.name)||file.size<100000||file.size>30*1024*1024){setModelStatus('Chọn file ONNX 6 lớp, dung lượng 0,1–30 MB.');$('modelFile').value='';return;}
+ if(!/\.onnx$/i.test(file.name)||file.size<100000||file.size>30*1024*1024){setModelStatus('Chọn file ONNX tương thích 6 màu sticker (6 hoặc 7 lớp), dung lượng 0,1–30 MB.');$('modelFile').value='';return;}
  modelBusy=true;inferenceFailed=false;updateCameraControls();setModelStatus('Đang nạp và kiểm tra mô hình...');
  try{
    const client=getInference();if(!client)throw Error('Trình duyệt không hỗ trợ Web Worker');

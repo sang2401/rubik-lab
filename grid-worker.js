@@ -1,6 +1,6 @@
 /* V3.1 hybrid inference. Frames remain on the device. */
 'use strict';
-importScripts('outdoor.js?v=2.5','grid-model.js?v=3.0','grid-auto.js?v=3.2','grid-track.js?v=3.2','yolo-adapter.js?v=3.2.1');
+importScripts('outdoor.js?v=2.5','grid-model.js?v=3.0','grid-auto.js?v=3.2','grid-track.js?v=3.2','yolo-adapter.js?v=3.2.2');
 const engine=RubikTrack.create(RubikGrid,RubikOutdoor,RubikGridModel);
 let session=null,nextYolo=0,zoomNext=false,lastDiagnostic=null,queue=Promise.resolve(),runtimeLoaded=false;
 function resetYolo(){nextYolo=0;zoomNext=false;lastDiagnostic=null;}

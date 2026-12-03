@@ -72,3 +72,7 @@ Run `node tests/multi-face.cjs`. 12 checks passed using simulated sticker candid
 ## V3.2.1 — Diagnostic and crop tests
 
 `node tests/yolo-diagnostic.cjs` covers eight checks using simulated tensors: crop size, pixel origin, strong nine-sticker face, full-frame coordinate remapping, precise lower-score grid, count at both confidence thresholds, incomplete-grid rejection, and low-confidence rejection. Four additional mocked worker checks passed: sticker count/time, slow-inference backoff, full-frame/crop alternation, and resetting to full-frame. Static JavaScript syntax and DOM IDs passed. No real ONNX model output or iPhone camera was used. These results do not measure recognition accuracy.
+
+## V3.2.2 — Pretrained model shape correction
+
+Actual pinned model metadata was inspected (7 classes, `[1,11,8400]`). `node tests/yolo-contract.cjs` passes 7 synthetic-tensor checks: real shape accepted, overlapping whole-cube class cannot suppress sticker, only six colors, valid grid, transposed 11-channel output, empty warmup output, informative unsupported-shape error. Previous `node tests/yolo-diagnostic.cjs` passes all 8 checks (15 total). Syntax checks passed. Not real inference or iPhone testing.
