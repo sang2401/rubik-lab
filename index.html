@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUBIK LAB V3.2.6 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
+<title>RUBIK LAB V3.2.7 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
 <style>
 /* Rubik Lab — desktop-first layout inspired by the supplied reference */
 :root{color-scheme:light;--ink:#22354c;--muted:#77879b;--blue:#1979d6;--blue-deep:#1264b8;--line:#e3eaf3;--shadow:0 12px 35px rgba(50,83,123,.10),0 3px 10px rgba(55,81,122,.055);--tile:clamp(27px,3.02vw,43px)}
@@ -221,7 +221,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 
 <!-- LEFT: Camera / manual paint controls -->
 <aside class="left" aria-label="Bảng điều khiển Rubik">
-  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V3.2.6 · Multi-Face beta</span></div>
+  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V3.2.7 · Multi-Face beta</span></div>
   <div class="resume-note" id="resumeNotice" hidden><span id="resumeText"></span><div id="resumeActions" class="row"><button class="btn secondary-btn" type="button" onclick="resumeSavedProgress()">Tiếp tục</button><button class="btn secondary-btn" type="button" onclick="discardSavedProgress()">Quét mới</button></div></div>
   <div class="tabs" role="group" aria-label="Chế độ nhập màu">
     <button class="tab on" id="tabCam" type="button" onclick="setMode('cam')">📷 Quét camera</button>
@@ -331,7 +331,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="v2-speed"><label for="v2Speed">Tốc độ</label><input id="v2Speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="v2SpeedVal">1.0×</b></div>
     <div class="v2-moves" id="v2Moves" aria-label="Danh sách bước xoay"></div>
     <div class="v2-note">Giữ quy ước mặt ban đầu: U trên, R phải, F trước, D dưới, L trái, B sau. Đổi góc xem không làm thay đổi ký hiệu. Chế độ học bắt đầu từ mặt U (trắng mặc định). Không có camera theo dõi việc xoay thật sau khi quét.</div>
-    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V3.2.6 · Multi-Face beta</div>
+    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V3.2.7 · Multi-Face beta</div>
   </div>
 </section>
 
@@ -356,12 +356,13 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 
 </div></div>
 
-<script src="outdoor.js?v=2.5"></script>
+<script src="binary-vision.js?v=3.2.7"></script>
+<script src="outdoor.js?v=3.2.7"></script>
 <script src="accum-scan.js?v=2.5"></script>
-<script src="pre-capture.js?v=3.2.6"></script>
+<script src="pre-capture.js?v=3.2.7"></script>
 <script src="grid-model.js?v=3.0"></script>
 <script src="grid-auto.js?v=3.2"></script>
-<script src="grid-track.js?v=3.2.4"></script>
+<script src="grid-track.js?v=3.2.7"></script>
 <script src="inference-client.js?v=3.2.4"></script>
 <script src="model-store.js?v=3.1.1"></script>
 <script src="smart-camera.js?v=2.4.1"></script>
@@ -1671,6 +1672,7 @@ function showAiDetection(result){
  else if(result?.source==='yolo-hold')text+=' · YOLO duy trì (đã khớp ảnh mới)';
  else if(result?.source==='track')text+=' · đang tracking';
  else if(result?.source==='detect')text+=' · đang dùng AI nhẹ';
+ else if(result?.source==='binary')text+=' · nhị phân thích nghi (lưới từ biên, màu từ RGB)';
  if(result?.yoloBusy&&d)text+=' · YOLO đang quét tiếp';
  const validation={fresh:'YOLO đã khớp ảnh mới',held:'đang giữ lưới YOLO',rejected:'không khớp ảnh mới',changed:'Rubik/ảnh đã đổi',expired:'kết quả đã hết hạn',waiting:'chờ lưới YOLO mới'};
  if(result?.yoloValidation&&validation[result.yoloValidation])text+=' · '+validation[result.yoloValidation];
@@ -1688,7 +1690,7 @@ function updateEngineStatus(){
 }
 function getInference(){
  if(inferenceFailed||typeof Worker==='undefined'||typeof RubikInference==='undefined')return null;
- if(!inference)inference=RubikInference.create(()=>new Worker('grid-worker.js?v=3.2.4'),()=>new Worker('yolo-worker.js?v=3.2.3'),()=>{
+ if(!inference)inference=RubikInference.create(()=>new Worker('grid-worker.js?v=3.2.7'),()=>new Worker('yolo-worker.js?v=3.2.3'),()=>{
    inferenceFailed=true;setModelStatus('Worker nhẹ lỗi · dùng AI nhẹ trên luồng chính.');
  },()=>{
    const s=inference?.status();
@@ -1773,7 +1775,7 @@ async function inferFrame(image){
    }catch(e){inferenceFailed=true;client.close('Lỗi phân tích AI',false);setModelStatus('Worker không khả dụng · dùng AI nhẹ ở khung tiếp theo.');return null;}
  }
  if(typeof RubikTrack!=='undefined'){
-  if(!localEngine)localEngine=RubikTrack.create(RubikGrid,RubikOutdoor,RubikGridModel);
+  if(!localEngine)localEngine=RubikTrack.create(RubikGrid,RubikOutdoor,RubikGridModel,window.RubikBinary);
   return localEngine.process(image,null,options);
  }
  return null;
@@ -1799,7 +1801,7 @@ function acceptGrid(result){
  gridStable=same?Math.min(20,gridStable+1):1;
  gridLastMap=map;gridMap=map;gridMissing=0;gridReady=gridStable>=3;
  liveYolo=(result.source==='yolo'||result.source==='yolo-hold')?result.stickers:null;
- const source=result.source==='yolo'?'YOLO':result.source==='yolo-hold'?'YOLO · duy trì':result.source==='track'?'Tracking':'AI nhẹ';
+ const source=result.source==='yolo'?'YOLO':result.source==='yolo-hold'?'YOLO · duy trì':result.source==='track'?'Tracking':result.source==='binary'?'Nhị phân + RGB':'AI nhẹ';
  if(!gridReady){smartLastSampleAt=0;lastPreviewSamples=null;setGridStatus('Đang ổn định lưới 3×3 · '+source,'wait');}
  else setGridStatus((visibleFaces.length>1?'Tìm thấy '+visibleFaces.length+' mặt · đã chọn 9 ô':'Đã tìm 9 ô')+' · '+source,'good');
  return gridReady;
@@ -1969,7 +1971,7 @@ function finishShot(){
   releaseAccum(); // Restore bracketed exposure only after confirmation/retake.
   avgRGB=selected.map(s=>s.rgb.slice());
   const refs=previewReferences(avgRGB[4]),predictions=avgRGB.map(rgb=>predictColor(rgb,refs));
-  const fusion=predictions.map((p,i)=>RubikPreCapture.fuse(p,state.yoloVotes?.[i]));
+  const fusion=predictions.map((p,i)=>RubikPreCapture.fuse(p,state.yoloVotes?.[i],selected[i]));
   detected=fusion.map(p=>p.color);
   const expected=faces.find(f=>f.code===steps[step].c).color;detected[4]=expected;
   shotQuality=predictions.map((p,i)=>{

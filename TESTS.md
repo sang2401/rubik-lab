@@ -98,3 +98,8 @@ Actual pinned model metadata was inspected (7 classes, `[1,11,8400]`). `node tes
 ## V3.2.6 — Smart Instant Capture
 
 - Kiểm tra cú pháp JS và script nội tuyến, 20 kiểm tra `node tests/pre-capture.cjs`, 2 kiểm tra mô phỏng luồng nút Chụp thực tế (đủ mẫu kết thúc ngay, thiếu mẫu tiếp tục); chạy lại 58 kiểm tra YOLO/Multi-Face. Chưa kiểm thử camera, ONNX thực hoặc độ trễ thực trên iPhone.
+
+
+## V3.2.7 — Adaptive Binary Vision
+
+- Kiểm tra cú pháp và 20 kiểm tra mới (`node tests/binary-vision.cjs`): ngưỡng, biên, lưới đủ 9 ô, nền/sọc âm tính, ưu tiên YOLO, giữ RGB, lóa cục bộ, trắng/đỏ không lóa, mất dữ liệu và chặn phiếu YOLO khi quang học nghi ngờ. Chạy lại bộ pre-capture, YOLO, Multi-Face và 20 assert outdoor.test. Sửa lỗi hồi quy cũ: hai vùng cháy nặng vẫn được phục hồi ở V3.2.6. Chưa xác nhận ONNX/camera thật hoặc ảnh lóa 100% của người dùng.

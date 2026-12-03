@@ -1,4 +1,10 @@
-# RUBIK LAB V3.2.6 — Hybrid AI
+# RUBIK LAB V3.2.7 — Hybrid AI + Adaptive Binary Vision
+
+## V3.2.7 — Adaptive Binary Vision + Glare Mask
+
+- Giữ YOLO11n trên ảnh RGB gốc và ưu tiên YOLO/AI nhẹ/Tracking. Khi chưa tìm được lưới, nhánh nhị phân giới hạn 240px dùng ngưỡng thích nghi, biên Canny-style, morphology closing, thành phần liên thông và kiểm tra đường rãnh cả hai hướng. Chỉ dùng xác định hình học khi đủ chín ô quan sát; màu vẫn lấy RGB gốc. Không thay đổi model/cache.
+- Mask phản chiếu trong từng vùng màu: loại pixel cháy sáng hoặc sáng lên đồng thời giảm bão hòa so với mẫu cùng sticker. Đối chiếu vùng nhỏ để loại phản chiếu cục bộ. Hai vùng cháy nặng trong chín vùng lấy mẫu phải quét lại (sửa lỗi hồi quy đã có từ trước). Giữ cảnh báo mẫu nghi ngờ; YOLO không bỏ qua bất định quang học, phiếu từ vùng lóa không được tính vào đồng thuận. Không thể suy ra màu đã mất hoàn toàn hoặc xác minh mọi trường hợp màu bị bạc đồng đều.
+- Giữ Adaptive Exposure/HDR khi cần, tích lũy trước nút Chụp, Multi-Face và giao diện gọn. Không thêm quy trình phơi sáng nhiều mức mới trước Chụp; chưa đo hiệu năng camera thật.
 
 ## V3.2.6 — Smart Instant Capture
 

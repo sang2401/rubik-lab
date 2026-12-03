@@ -6,7 +6,7 @@ const emptyVotes=()=>Array.from({length:9},()=>({}));
 function addVotes(votes,stickers,samples,A){
  if(!Array.isArray(stickers)||stickers.length!==9)return;
  stickers.forEach((y,i)=>{
-  if(y&&COLORS.includes(y.color)&&Number.isFinite(y.confidence)&&y.confidence>=.80&&A.good(samples[i]))votes[i][y.color]=(votes[i][y.color]||0)+1;
+  if(y&&COLORS.includes(y.color)&&Number.isFinite(y.confidence)&&y.confidence>=.80&&A.good(samples[i])&&!samples[i].recovered&&!samples[i].unreliable&&!(samples[i].glare>.025)&&!(samples[i].specular>.015)&&!samples[i].reflectionPatches)votes[i][y.color]=(votes[i][y.color]||0)+1;
  });
 }
 function consensus(votes){
@@ -15,13 +15,14 @@ function consensus(votes){
  if(!ranked.length||ranked[0][1]<3||ranked[0][1]/total<.8)return null;
  return {color:ranked[0][0],count:ranked[0][1],total};
 }
-function fuse(prediction,votes){
+function fuse(prediction,votes,optical=null){
  const ai=consensus(votes);
  if(!ai)return {color:prediction.color,agrees:false,conflict:false,usedYolo:false};
- if(ai.color===prediction.color)return {color:prediction.color,agrees:true,conflict:false,usedYolo:false};
+ const clean=!optical||!optical.unreliable&&!optical.recovered&&!optical.blocking&&!(optical.glare>.025)&&!(optical.specular>.015)&&!optical.reflectionPatches;
+ if(ai.color===prediction.color)return {color:prediction.color,agrees:clean,conflict:false,usedYolo:false};
  // A repeated high-confidence AI prediction can assist an uncertain RGB result.
  // Disagreement is ALWAYS flagged for human review; never override strong RGB.
- const weak=prediction.provisional||prediction.margin<8;
+ const weak=clean&&(prediction.provisional||prediction.margin<8);
  return {color:weak?ai.color:prediction.color,agrees:false,conflict:true,usedYolo:weak};
 }
 function create(A,{maxAge=6500,maxFrames=36,freshMs=700}={}){

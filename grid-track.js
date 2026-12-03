@@ -146,7 +146,7 @@ function selectFace(faces,image,G,O,expected,prior=null,strict=false){
  if(strict&&prior&&!G.compatible(prior,chosen.map))return {kind:'choose',faces:outlines,reason:'face-changed'};
  return {kind:'ok',chosen,faces:outlines};
 }
-function create(G,O,model){
+function create(G,O,model,Binary=null){
  let previous=null,map=null,age=0,sinceDetect=0,failed=0,expectedLast=null,multiSeen=false;
  function reset(){previous=null;map=null;age=0;sinceDetect=0;failed=0;expectedLast=null;multiSeen=false;}
  function process(image,external=null,options={}){
@@ -165,6 +165,11 @@ function create(G,O,model){
    if(!found.length&&(!tracked||failed>=2)){
     const alt=resize(image,288);
     if(alt.width!==small.width||alt.height!==small.height)found=G.detectFaces(alt,model).map(f=>({...f,map:G.scaleMap(f.map,image.width/alt.width,image.height/alt.height)}));
+   }
+   if(!found.length&&!tracked&&Binary){
+    const alt=resize(image,240);
+    found=Binary.detectFaces(alt,G).map(f=>({...f,map:G.scaleMap(f.map,image.width/alt.width,image.height/alt.height)}));
+    if(found.length)source='binary';
    }
    if(!found.length)failed++;
   }
