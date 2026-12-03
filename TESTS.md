@@ -60,3 +60,7 @@ Nine integration checks passed using a synthetic held-out face and simulated DOM
 ## V3.1 synthetic / mocked integration validation
 
 14 checks passed: RGB NCHW letterboxing, black padding/normalization, duplicate suppression, class mapping and inverse coordinates, projective nine-point fitting, both tensor layouts, V3.0 detector regression (26/36 correct, 0/12 false grids), synthetic face availability, YOLO-map input to raw optical sampling, same-frame labels, stale worker result rejection, worker load acknowledgement, model error fallback flag, and worker/page JavaScript syntax. Tensor outputs and worker events are simulated; no actual ONNX inference, real-camera, real-browser or phone performance test. Weights not bundled. Earlier synthetic optical-flow test 14/26 successful, all within 1.5 px on small 3,-2 px shifts.
+
+## V3.1.1 — Auto Load simulated tests
+
+12 checks passed with injected browser API mocks: default off, persistent opt-in, opt-out, download/cache, cache restoration without network, corrupt cache replacement, integrity rejection, cancellation before request, cancellation during fetch, quota failure fallback, wrong byte count rejection, HTTP error. Inline page script syntax and static DOM IDs checked. These tests use simulated network/cache and AbortController, not live ONNX inference or browser IndexedDB. Actual model download, runtime initialization, Safari/iPhone and camera behavior remain to be tested.
