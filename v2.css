@@ -56,3 +56,18 @@
  .left:has(details.tune[open]) .cv{height:auto;max-height:70dvh}
  .right .result{max-height:none}
 }
+
+/* V2.3: native video below an independently updated, transparent scan guide. */
+.camView{isolation:isolate}
+.camView .live-camera{position:absolute;left:50%;top:50%;max-width:none;max-height:none;object-fit:fill;transform-origin:center;pointer-events:none;z-index:0;background:#172b3b}
+.camView .cv{position:relative;z-index:1}
+.camView.camera-live{background:#172b3b}
+.camView.camera-live .cv{background:transparent!important}
+.camera-fps{font:700 11px/1.35 'Segoe UI',Arial,sans-serif;color:#294d72;padding:5px 7px;background:#eaf3fc;border-radius:6px;text-align:center;font-variant-numeric:tabular-nums}
+.smart-panel{padding:7px;background:#eef7ff;border:1px solid #cce3f8;border-radius:8px}
+.smart-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap;color:#185f9e;font-size:11.5px}
+#smartState{font-size:10px;font-weight:750;padding:2px 5px;border-radius:5px;background:#e1edf8;color:#486a8a}
+#smartState[data-state=normal]{background:#dff7e9;color:#176c46}
+#smartState[data-state=careful]{background:#fff0cf;color:#93600c}
+#smartState[data-state=blocked]{background:#ffe5e7;color:#a5353b}
+@media(max-width:650px),(max-width:1100px) and (orientation:landscape) and (pointer:coarse){.camera-fps{font-size:12px}.smart-heading{font-size:13px}#smartState{font-size:11px}}

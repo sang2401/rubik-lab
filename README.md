@@ -1,6 +1,14 @@
-# RUBIK LAB V2.2 — Camera linh hoạt, Outdoor và học giải Rubik 3×3
+# RUBIK LAB V2.3 — Smart Camera, quét và học giải Rubik 3×3
 
 Phiên bản nâng cấp từ RUBIK LAB gốc, chạy hoàn toàn trên trình duyệt. Giữ phần quét 6 mặt, lấy mẫu nhiều khung hình, cân bằng trắng, hiệu chỉnh phơi sáng, phân bổ Hungarian và kiểm tra cấu trúc vật lý.
+
+## Smart Camera (V2.3)
+
+- Một chế độ Smart Scan thay hai nút Trong nhà/Ngoài trời; luôn kiểm tra chói/tối trên từng ô bằng 9 vùng mẫu. Tự chọn 12 khung khi ánh sáng tốt, 16 khi khó; giữ chế độ thận trọng đến khi có 6 mẫu sạch liên tiếp. Khung chói nặng vẫn bị chặn.
+- Video HTML5 hiển thị trực tiếp (yêu cầu camera 30 FPS), riêng canvas chỉ vẽ lưới. Nhận diện dùng canvas tối đa 480 px cạnh dài, đọc vùng lưới một lần mỗi mẫu, tự điều tiết nhịp xử lý theo chi phí (mục tiêu 10–15 mẫu/s; máy yếu có thể thấp hơn). Không còn lọc RGB toàn khung trên luồng chính. Video xem trước có chỉnh tone CSS nhẹ; hiệu chỉnh cân bằng trắng và làm mịn theo thời gian áp dụng cho dữ liệu màu.
+- FPS camera đo bằng callback khung hình hoặc thống kê playback khi trình duyệt hỗ trợ; nếu không, hiển thị mức thiết bị báo, có ký hiệu ~. FPS quét đo riêng từ các lần xử lý. FPS thực phụ thuộc camera, CPU, trình duyệt và ánh sáng.
+- Tự chụp là tùy chọn (mặc định tắt ở lần đầu; giữ lựa chọn đã lưu). Camera phải có khung mới, đủ ổn định, đủ sáng. Chụp xong giữ ảnh cuối và vẫn yêu cầu xác nhận. Giải nhanh, Học giải, 3D, camera trước/sau, xoay và torch giữ nguyên.
+- Không thêm HDR, quét bù ô thiếu hoặc nhận diện biên tự động trong bản này.
 
 ## Camera trên điện thoại và laptop (V2.2)
 
@@ -10,17 +18,9 @@ Phiên bản nâng cấp từ RUBIK LAB gốc, chạy hoàn toàn trên trình d
 - Xác nhận hoặc chụp lại mặt trước khi chuyển camera. Các mặt đã xác nhận, màu đã chỉnh và tiến trình được giữ; mẫu đang quét được xóa khi chuyển nguồn. Đổi camera/đèn có thể làm lệch hiệu chuẩn màu giữa các mặt: ưu tiên cùng một camera và ánh sáng, kiểm tra lại các ô nghi ngờ.
 - Hỗ trợ API phụ thuộc trình duyệt và thiết bị. Không yêu cầu camera hoặc đèn tự bật khi mở trang. Chưa có HDR hay tích lũy ô quét thiếu.
 
-## Chế độ Outdoor (V2.1)
+## Chống nhiễu ánh sáng tự động (kế thừa V2.1)
 
-1. Chọn **Ngoài trời** trong phần Quét camera, rồi bấm Bật camera. Trong nhà vẫn dùng cấu hình cũ (12 khung hình).
-2. Căn đúng 9 ô vào khung, giữ yên Rubik và ưu tiên ánh sáng tản đều, ví dụ dưới mái che. Outdoor lấy 9 vùng mẫu trên mỗi sticker và 16 khung hình cho mỗi lần chụp. Kiểm tra từng ô trên ảnh thô trước khi lọc.
-3. Viền đỏ và dấu `!`: có ô cháy sáng, quá tối hoặc mẫu không đồng nhất nghiêm trọng; không được chụp cho đến khi đổi góc/ánh sáng hoặc căn lại. Viền vàng và dấu `?`: cần đối chiếu màu thật; số ô dự đoán ổn không phải tỷ lệ chính xác đã được đo.
-4. Tùy chọn **Tự chụp khi ổn định** (tắt mặc định): chỉ kích hoạt ở mặt chưa quét, sau khi ảnh ổn định, tâm dự đoán khớp mặt yêu cầu và không có ô bị chặn. Vẫn kiểm tra và bấm Xác nhận trước khi lưu mặt/chuyển mặt. Có thể tắt tự chụp bất cứ lúc nào hoặc chụp lại thủ công.
-5. Khi ánh sáng thay đổi hoặc Rubik di chuyển trong lúc lấy mẫu, ứng dụng hủy lần chụp. Nếu trình duyệt và camera hỗ trợ, Outdoor điều chỉnh phơi sáng thực, không tự khóa sáng cố định; nếu không hỗ trợ, vẫn kiểm tra chói/tối nhưng không thể phục hồi màu đã cháy. Không tăng/giảm phơi sáng theo hai yêu cầu trái ngược (cùng có ô cháy và ô tối). Với một điểm chói cục bộ, ưu tiên đổi góc trước khi chỉnh phơi sáng.
-6. Nhận diện màu ngoài trời dùng RGB tương đối, giảm trọng số độ sáng Lab, không dùng mức bù sáng của ảnh xem trước để phân loại. Cân bằng trắng tự tham chiếu tâm trắng đã quét khi mẫu đủ tin cậy; người dùng cũng có thể chạm một ô trắng thật không lóa để cân bằng trắng có giới hạn. Không giả định những mặt quét trong điều kiện ánh sáng khác nhau là tương đương: quét lại nếu ánh sáng thay đổi rõ.
-7. Kiểm tra ô viền vàng/cam sau hiệu chỉnh 6 tâm. Hợp lệ về cấu trúc không đảm bảo đúng màu khối thật.
-
-Cấu hình môi trường và tùy chọn tự chụp được lưu cục bộ trên thiết bị. Không có AI nhận diện biên tự động; khung vẫn phải căn thủ công. Không sử dụng mô hình đánh giá độ tin cậy đã được hiệu chuẩn trên camera thực.
+Căn đúng 9 ô vào lưới, tránh nắng chiếu trực tiếp và chói phản xạ. Viền đỏ/dấu ! chặn chụp nếu ô bị chói, tối hoặc mẫu không đồng nhất nghiêm trọng. Viền vàng/dấu ? yêu cầu đối chiếu. Smart Scan tự điều chỉnh phơi sáng thật nếu camera hỗ trợ; không thể phục hồi màu đã cháy hoàn toàn. Tự hiệu chỉnh theo 6 tâm, kiểm tra cấu trúc và gợi ý sửa vẫn cần đối chiếu Rubik thật. Khi chuyển camera hoặc đổi nguồn sáng, nên quét lại các mặt chưa chắc chắn.
 
 ## Điểm mới của V2 (được giữ lại)
 
@@ -33,7 +33,7 @@ Cấu hình môi trường và tùy chọn tự chụp được lưu cục bộ 
 
 ## Triển khai GitHub Pages
 
-1. Giải nén gói ZIP. Mở repository của bạn và tải **tất cả các tệp trong thư mục gói** vào thư mục gốc nhánh `main` (giữ tên file). Không chỉ tải `index.html`: V2.2 cần `outdoor.js` cùng các tệp JS/CSS của V2. Thư mục `tests/` và tài liệu kiểm thử là tùy chọn khi triển khai.
+1. Giải nén gói ZIP. Mở repository của bạn và tải **tất cả các tệp trong thư mục gói** vào thư mục gốc nhánh `main` (giữ tên file). Không chỉ tải `index.html`: V2.3 cần `outdoor.js`, `smart-camera.js` và các tệp JS/CSS của V2. Thư mục `tests/` và tài liệu kiểm thử là tùy chọn khi triển khai.
 2. Chọn **Settings → Pages → Build and deployment**: Source `Deploy from a branch`; Branch `main`, folder `/(root)`; **Save**.
 3. Mở địa chỉ HTTPS GitHub Pages, cấp quyền camera. Dùng nút **Thử Rubik ngẫu nhiên** để kiểm tra 3D và Học giải trước khi thử quét.
 

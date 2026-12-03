@@ -15,3 +15,12 @@
 - Inline JavaScript syntax checked.
 - 17 simulated checks: default rear preference; explicit front camera; explicit webcam; camera starts; device options; switch rear to front and release old stream; confirmed scan data preserved; switch blocked during confirmation; switch blocked during capture; torch enabled; exposure update preserves torch; torch disabled; 90 degree rotation swaps sampling dimensions; rotated pixel transform; switch front to rear; restore prior camera after failure; stop preserves confirmation.
 - Mock MediaDevices/MediaStreamTrack and DOM: no physical iPhone/Android/webcam, real torch, or visual landscape browser testing. Existing Outdoor and solver code retained; previous test counts apply to V2.1, not a new end-to-end physical test.
+
+## V2.3 — Smart Camera
+
+- 11 pure-helper checks (frame dimensions, rotation, fit, single readback, light profile, hysteresis, adaptive cadence, FPS calculation).
+- 15 integration checks with simulated DOM, canvas pixels and media stream: single Smart Scan UI; old CPU preview loop removed; native 30 FPS requested, helper included; mock camera starts; clear light, downscaled sampling; one analysis readback per frame, none on preview; duplicate frame ignored; clean capture starts with 12; 12-frame capture freezes last preview; retake resumes live preview and retains confirmed face; single glare cell blocked; glare prevents capture; clean light recovers automatically; camera rotation keeps overlay and analysis aligned; stop retains confirmed face.
+- Inline JavaScript syntax checked. Native video and CSS composition not visually benchmarked on real mobile hardware; FPS and color accuracy require real-device validation. Existing solver algorithms are unchanged.
+
+- 10 additional simulated checks passed: frame callback; nonblocking difficult light; 16-frame start and completion; no premature freeze; clear-light 12-frame recovery; motion cancellation; optional auto capture; presented-frame FPS calculation; observer cancellation.
+- Total V2.3 simulated checks: 36 (11 helper + 15 integration + 10 additional); not a physical performance benchmark.
