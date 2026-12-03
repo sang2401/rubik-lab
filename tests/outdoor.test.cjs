@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');const O=require('../outdoor.js');
+const patch=(rgb)=>O.patch(Uint8ClampedArray.from(Array.from({length:100},()=>[...rgb,255]).flat()));
+const solid=rgb=>O.summarize(Array(9).fill(patch(rgb)));
+const base=[solid([38,88,190]),solid([185,51,48]),solid([222,178,36]),solid([49,145,74]),solid([38,88,190]),solid([200,211,218]),solid([210,113,34]),solid([44,66,105]),solid([150,150,150])];
+assert(O.assess(base).ok,'normal cells including dark blue');
+const update=(i,s)=>base.map((x,j)=>i===j?s:x);
+const blown=solid([255,255,255]);assert(!O.assess(update(0,blown)).ok);assert.deepEqual(O.assess(update(0,blown)).bad,[1]);assert.equal(O.assess(update(0,blown)).exposureHint,-1);
+const dark=solid([13,17,22]);assert(!O.assess(update(8,dark)).ok);assert.equal(O.assess(update(8,dark)).exposureHint,0);assert.equal(O.assess(update(8,dark).map((x,i)=>i===7?dark:x)).exposureHint,1);
+assert.equal(O.assess(update(0,blown).map((x,i)=>i===8?dark:x)).exposureHint,0);
+const glare=O.summarize([...Array(7).fill(patch([185,51,48])),...Array(2).fill(patch([255,255,255]))]);assert(glare.blocking);
+const reflection=O.summarize([...Array(8).fill(patch([185,51,48])),patch([240,235,233])]);assert(reflection.unreliable);assert(!reflection.blocking);assert.deepEqual(reflection.rgb,[185,51,48]);
+const mixed=O.summarize([...Array(5).fill(patch([38,88,190])),...Array(4).fill(patch([185,51,48]))]);assert(mixed.blocking);
+assert(O.assess(update(1,solid([250,30,20]))).ok,'saturated color is not white glare');
+assert(O.motion(update(1,solid([200,200,200])),base.map(s=>s.rgb))>18);
+assert.equal(O.exposureStep(0,'compensation',-1,{min:-2,max:2,step:.25}),-.25);assert.equal(O.exposureStep(-2,'compensation',-1,{min:-2,max:2,step:.25}),-2);
+assert.deepEqual(O.neutralGain([255,255,255]),[1,1,1]);assert.deepEqual(O.neutralGain([220,220,220]),[1,1,1]);assert(O.neutralGain([220,200,190])[0]<1);
+console.log('PASS: 20 assertions - clear, single glare, darkness, mixed, partial reflections, saturated colors, motion, exposure and neutral gain');

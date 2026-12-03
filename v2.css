@@ -1,0 +1,32 @@
+/* V2 viewer: keep the original camera layout, add a full-size switchable view. */
+.board-top{width:100%;max-width:760px;flex-wrap:wrap;justify-content:center;gap:8px}
+.v2-switch{display:flex;gap:4px;background:#e3edf8;padding:4px;border-radius:10px;max-width:100%}
+.v2-switch button{border:0;background:transparent;color:#4c6b89;padding:8px 16px;border-radius:7px;font-weight:750;cursor:pointer;white-space:nowrap}
+.v2-switch button.active{background:white;color:#1264b8;box-shadow:0 2px 7px #204c7720}
+.v2-view{width:100%;max-width:760px;min-width:0;border:1px solid #dce7f2;background:#fff;border-radius:16px;padding:13px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:9px}
+.v2-head{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+.v2-head strong{font-size:14px;color:#27466d}.v2-head small{color:#607d99}
+.v2-stage{display:flex;flex-direction:column;gap:5px;background:#eef6ff;padding:9px;border-radius:8px;font-size:12px;color:#254c73}.v2-stage select{font:inherit;width:100%;color:#27466d;background:white;border:1px solid #c6daee;padding:6px;border-radius:6px}
+.v2-canvas-wrap{position:relative;background:radial-gradient(ellipse at 50% 40%,#fff,#e5edf5 85%);border:1px solid #dce5ef;border-radius:12px;overflow:hidden}
+#v2Canvas{display:block;width:100%;height:clamp(200px,35vh,360px);touch-action:none;cursor:grab}#v2Canvas:active{cursor:grabbing}
+.v2-camera-label{position:absolute;left:9px;bottom:7px;font-size:10px;color:#526a82;pointer-events:none}
+.v2-view-tools{position:absolute;right:8px;top:8px;display:flex;gap:5px}.v2-view-tools button,.v2-transport button{padding:7px 10px;border:1px solid #c8d9e9;background:white;color:#27466d;border-radius:7px;font-weight:750;cursor:pointer;min-width:34px}.v2-transport button:disabled{opacity:.4;cursor:default}.v2-transport #v2Play{background:#1979d6;color:white;border-color:#1979d6;min-width:110px}
+.v2-move{display:flex;align-items:center;gap:12px;padding:9px 12px;background:#f0f6fc;border-radius:9px;min-height:50px}.v2-move b{font:900 24px/1 Consolas,monospace;color:#1769b0;min-width:45px;text-align:center}.v2-move span{font-size:12px;line-height:1.35;color:#314d6d}
+.v2-timeline{display:flex;align-items:center;gap:9px;font-size:11px;color:#587391}.v2-timeline input{min-width:30px;flex:1;accent-color:#1979d6}.v2-transport{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}.v2-speed{display:flex;align-items:center;gap:6px;font-size:11px;color:#587391}.v2-speed input{min-width:30px;flex:1;accent-color:#1979d6}
+.v2-moves{display:flex;gap:5px;flex-wrap:wrap;max-height:86px;overflow:auto;padding:1px}.move-chip{border:1px solid #d7e4ef;background:#f6f9fc;color:#466480;border-radius:6px;min-width:30px;padding:4px 7px;font:700 12px Consolas,monospace;cursor:pointer}.move-chip.current{background:#1979d6;color:white;border-color:#1979d6}.move-chip.complete{background:#e6f7ed;color:#176b46;border-color:#c6ead4}
+.v2-note{font-size:10.5px;color:#607d99;line-height:1.4}.v2-lesson-btn{background:linear-gradient(110deg,#8059cb,#5749af)}
+.v2-orient{padding:7px 0;display:flex;flex-direction:column;gap:5px}.v2-orient select{width:100%;font:inherit;border:1px solid #d0dce7;border-radius:5px;padding:5px;background:white;color:#263d55}
+.v2-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.v2-actions .btn{width:auto;flex:1;white-space:nowrap}.v2-credits{font-size:10px;color:#6f839b;text-align:center}
+@media(min-width:651px){.center{justify-content:flex-start;padding-top:5px;align-items:center;overflow:auto}.center .net{margin:auto}.right{max-height:37dvh}.v2-view{padding:10px;gap:7px}#v2Canvas{height:clamp(180px,29vh,290px)}.center.v2-3d .board-top{flex-shrink:0}.solver-btns{flex-wrap:wrap}.v2-move{min-height:44px}.v2-view-tools button,.v2-transport button{padding:5px 9px}}
+@media(max-width:650px){.center{min-height:0;padding:4px 0;justify-content:flex-start;overflow:visible}.v2-view{padding:10px}.v2-switch button{padding:7px 11px}.v2-transport button{flex:1;padding:7px 4px}.v2-transport #v2Play{flex:2;min-width:100px}.v2-view-tools button{padding:6px 9px}.solver-btns .btn{min-width:0}.v2-stage select{max-width:100%}.v2-moves{max-height:110px}}
+@media(min-width:651px){
+ .v2-view,.board-top{flex-shrink:0}
+ .v2-view{gap:6px}
+ .v2-stage{padding:6px 9px;gap:3px}
+ #v2Canvas{height:clamp(160px,24vh,245px)}
+ .right .result{max-height:63px;justify-content:flex-start;min-height:38px;padding:6px 9px}
+ #retryEngine{width:auto;margin:0 0 4px;padding:4px 9px;min-height:23px}
+ .v2-moves{max-height:55px}
+}
+/* V2.1: compact scan profile switch and per-cell quality indicators. */
+.outdoor-panel{display:flex;flex-direction:column;gap:5px}.outdoor-modes{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:#e8eff7;border-radius:8px}.outdoor-modes button{border:0;border-radius:6px;background:transparent;color:#506982;font-family:inherit;line-height:1.3;font-size:11px;font-weight:750;padding:7px 3px;cursor:pointer}.outdoor-modes button[aria-pressed=true]{background:white;color:#176eb5;box-shadow:0 1px 4px #204c7720}.outdoor-modes #scanOutdoor[aria-pressed=true]{color:#995b09}.outdoor-note{font-size:10.5px;line-height:1.35;color:#526980;overflow-wrap:anywhere}.outdoor-auto{display:flex;gap:5px;align-items:center;font-size:11px;font-weight:700;color:#405d7c;margin-bottom:4px}.outdoor-auto input{accent-color:#1979d6;margin:0;width:15px;height:15px}.mini div.outdoor-blocked{outline:3px solid #e33d43;outline-offset:-3px}.mini div[data-quality='!']:after,.mini div[data-quality='?']:after{content:attr(data-quality);position:absolute;right:0;top:0;background:#182c45;color:white;font-size:9px;font-weight:800;padding:0 2px;border-radius:2px;line-height:12px;pointer-events:none}

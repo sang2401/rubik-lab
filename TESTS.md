@@ -1,0 +1,11 @@
+# Kiểm tra trước khi bàn giao
+
+- Node.js: 400 khối xáo trộn ngẫu nhiên có seed, mỗi khối 25 lượt xoay; xác minh cấu trúc bằng bộ kiểm tra của RUBIK LAB gốc, chạy thuật toán học 7 giai đoạn và kiểm tra trạng thái cuối. Tất cả đạt. Trường hợp xoay sai một mặt 90° cũng được tìm thấy trong các đề xuất hợp lệ.
+- Chromium headless: kiểm tra giao diện với mã HTML/CSS/JS nội tuyến trong môi trường mô phỏng, ở kích thước desktop 1366×900 và mobile 390×844. Thử tạo Rubik ngẫu nhiên, học giải, điều khiển trước/sau và về đầu/cuối, đồng bộ khi chỉnh màu, xử lý màu không hợp lệ, RESET, nhập chuỗi trực tiếp. Không ghi nhận lỗi JS ở các bước thử này.
+- Chưa kiểm thử camera vật lý và Kociemba tải từ CDN vì môi trường không có mạng/camera thực tế. Kiểm tra trên website GitHub Pages bằng thiết bị thật trước khi dùng trong lớp.
+
+## Kiểm thử bổ sung V2.1 Outdoor
+
+- `node tests/outdoor.test.cjs`: 20 assertion đạt (ánh sáng bình thường, một ô bị cháy trắng, một ô tối, chói và tối đồng thời, phản chiếu cục bộ, vùng mẫu không đều, màu bão hòa, chuyển động, giới hạn phơi sáng và cân bằng trắng).
+- Chromium headless với luồng camera Canvas mô phỏng 640×480: từ chối chụp khi riêng một ô bị cháy sáng; đánh dấu đúng vị trí; phát lệnh giảm EV trên track giả lập có API hỗ trợ; phát hiện ô tối; hủy lần lấy mẫu nếu xuất hiện vùng chói trong quá trình chụp. Quét tự động đủ 6 mặt với mức sáng khác nhau và xác nhận thủ công từng mặt. Kết quả 54/54 ô khớp trạng thái Rubik xáo trộn đã biết, hợp lệ về cấu trúc; thuật toán học giải đưa trạng thái về khối đã giải. Kiểm tra khôi phục cấu hình/dữ liệu qua storage mô phỏng, chuyển lại Trong nhà (12 khung) và bố cục mobile 390×844; không có lỗi JavaScript ở các bước đã thử.
+- Kiểm thử dùng ảnh tổng hợp, track và storage giả lập; chưa dùng camera vật lý, ánh nắng thực, CDN hoặc máy chủ GitHub Pages. Không suy diễn tỷ lệ chính xác ngoài trời từ ca thử mô phỏng.
