@@ -1,0 +1,56 @@
+/* RUBIK LAB: local ONNX adapter for six-class YOLO11n detection.
+ * Source contract: Super-Morse/rubiks-visual-detector @ b2ed9246c3259dd684b69e36170292bc88a2e02c
+ * Original model/code licensing must be checked before distribution. No weights included.
+ */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RubikYolo=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
+'use strict';
+const SIZE=640,COLORS=['W','Y','G','B','R','O'];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function preprocess(image){
+ const {width:w,height:h,data:d}=image;
+ if(!w||!h||d.length!==w*h*4)throw Error('Invalid image');
+ const scale=Math.min(SIZE/w,SIZE/h),nw=Math.floor(w*scale),nh=Math.floor(h*scale),left=Math.floor((SIZE-nw)/2),top=Math.floor((SIZE-nh)/2),plane=SIZE*SIZE,values=new Float32Array(3*plane);
+ for(let y=0;y<nh;y++)for(let x=0;x<nw;x++){
+  const px=clamp((x+.5)*w/nw-.5,0,w-1),py=clamp((y+.5)*h/nh-.5,0,h-1),x0=Math.floor(px),y0=Math.floor(py),x1=Math.min(w-1,x0+1),y1=Math.min(h-1,y0+1),u=px-x0,v=py-y0,j=(y+top)*SIZE+x+left;
+  for(let k=0;k<3;k++)values[j+k*plane]=((d[(y0*w+x0)*4+k]*(1-u)+d[(y0*w+x1)*4+k]*u)*(1-v)+(d[(y1*w+x0)*4+k]*(1-u)+d[(y1*w+x1)*4+k]*u)*v)/255;
+ }
+ return {values,left,top,sx:nw/w,sy:nh/h,width:w,height:h};
+}
+function iou(a,b){
+ const x=Math.max(0,Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1)),y=Math.max(0,Math.min(a.y2,b.y2)-Math.max(a.y1,b.y1)),i=x*y;
+ return i/Math.max(1e-6,a.bw*a.bh+b.bw*b.bh-i);
+}
+function decode(output,p,threshold=.45){
+ const d=output?.data,shape=output?.dims;
+ if(!d||!shape||shape.length!==3||shape[0]!==1||!(shape[1]===10||shape[2]===10))throw Error('Expected six-class YOLO output [1,10,N] or [1,N,10]');
+ const channel=shape[1]===10,n=channel?shape[2]:shape[1];
+ if(n<1||n>50000||d.length!==n*10)throw Error('Invalid output size');
+ const at=(i,k)=>d[channel?k*n+i:i*10+k],boxes=[];
+ for(let i=0;i<n;i++){
+  let conf=-1,cls=0;for(let c=0;c<6;c++){const s=at(i,4+c);if(s>conf){conf=s;cls=c;}}
+  if(!Number.isFinite(conf)||conf<threshold||conf>1.001)continue;
+  const [cx,cy,w,h]=[0,1,2,3].map(k=>at(i,k));
+  if(![cx,cy,w,h].every(Number.isFinite)||w<=0||h<=0)continue;
+  const x1=clamp((cx-w/2-p.left)/p.sx,0,p.width),x2=clamp((cx+w/2-p.left)/p.sx,0,p.width),y1=clamp((cy-h/2-p.top)/p.sy,0,p.height),y2=clamp((cy+h/2-p.top)/p.sy,0,p.height);
+  const bw=x2-x1,bh=y2-y1;
+  if(Math.min(bw,bh)<4||Math.min(bw,bh)/Math.max(bw,bh)<.4)continue;
+  boxes.push({x1,x2,y1,y2,x:(x1+x2)/2,y:(y1+y2)/2,bw,bh,size:Math.sqrt(bw*bh),prob:conf,color:COLORS[cls]});
+ }
+ const selected=[];
+ for(const b of boxes.sort((a,b)=>b.prob-a.prob).slice(0,500)){
+  if(selected.every(a=>iou(a,b)<.35))selected.push(b);
+  if(selected.length>=32)break;
+ }
+ return selected;
+}
+async function infer(session,ort,image,G){
+ const p=preprocess(image),input=new ort.Tensor('float32',p.values,[1,3,SIZE,SIZE]);
+ let outputs;
+ try{
+  outputs=await session.run({[session.inputNames[0]]:input});
+  const out=outputs[session.outputNames[0]],boxes=decode(out,p);
+  return G.fitGrid(boxes,image.width,image.height);
+ }finally{input.dispose?.();if(outputs)for(const t of Object.values(outputs))t.dispose?.();}
+}
+return {preprocess,decode,infer,COLORS};
+});

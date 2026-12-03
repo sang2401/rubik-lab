@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUBIK LAB V3.0 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
+<title>RUBIK LAB V3.1 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
 <style>
 /* Rubik Lab — desktop-first layout inspired by the supplied reference */
 :root{color-scheme:light;--ink:#22354c;--muted:#77879b;--blue:#1979d6;--blue-deep:#1264b8;--line:#e3eaf3;--shadow:0 12px 35px rgba(50,83,123,.10),0 3px 10px rgba(55,81,122,.055);--tile:clamp(27px,3.02vw,43px)}
@@ -214,14 +214,14 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 #cameraView.camera-live{background:#172b3b}
 #cameraView.camera-live #cv{background:transparent!important}
 </style>
-<link rel="stylesheet" href="v2.css?v=3.0">
+<link rel="stylesheet" href="v2.css?v=3.1">
 </head>
 <body>
 <div class="card"><div class="main">
 
 <!-- LEFT: Camera / manual paint controls -->
 <aside class="left" aria-label="Bảng điều khiển Rubik">
-  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V3.0 · AI beta</span></div>
+  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V3.1 · AI beta</span></div>
   <div class="resume-note" id="resumeNotice" hidden aria-live="polite"></div>
   <div class="tabs" role="group" aria-label="Chế độ nhập màu">
     <button class="tab on" id="tabCam" type="button" onclick="setMode('cam')">📷 Quét camera</button>
@@ -259,6 +259,14 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <details class="friendly-settings" id="cameraSettings">
       <summary>⚙ Cài đặt camera</summary>
       <div class="settings-body">
+      <div class="model-settings">
+        <strong>AI YOLO11n (ONNX) · thử nghiệm</strong>
+        <div id="modelStatus" role="status">Chưa nạp model · dùng AI nhẹ tích hợp sẵn.</div>
+        <label for="modelFile">Chọn best.onnx trên thiết bị (tắt camera trước)</label>
+        <input id="modelFile" type="file" accept=".onnx,application/octet-stream" onchange="loadYoloFile(this.files[0])">
+        <button class="btn secondary-btn" id="modelUnload" type="button" onclick="unloadYolo()" disabled>Gỡ model YOLO</button>
+        <small>Model 6 lớp W, Y, G, B, R, O: <a href="https://github.com/Super-Morse/rubiks-visual-detector/tree/b2ed9246c3259dd684b69e36170292bc88a2e02c/app/infrastructure/models" target="_blank" rel="noopener noreferrer">Rubik's Visual Detector</a>. Chỉ sử dụng khi có quyền theo <a href="https://www.ultralytics.com/license" target="_blank" rel="noopener noreferrer">giấy phép Ultralytics</a>. Ảnh và trọng số không gửi lên máy chủ; tải thư viện từ CDN. Nạp lại sau khi tải lại trang.</small>
+      </div>
       <label class="camera-device-label" for="cameraDevice">Camera đang chọn</label>
       <select id="cameraDevice" onchange="changeCamera(this.value)" aria-label="Chọn camera trước, sau hoặc webcam"><option value="auto">Tự động · ưu tiên camera sau</option><option value="rear">Camera sau</option><option value="front">Camera trước</option></select>
 
@@ -317,7 +325,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="v2-speed"><label for="v2Speed">Tốc độ</label><input id="v2Speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="v2SpeedVal">1.0×</b></div>
     <div class="v2-moves" id="v2Moves" aria-label="Danh sách bước xoay"></div>
     <div class="v2-note">Giữ quy ước mặt ban đầu: U trên, R phải, F trước, D dưới, L trái, B sau. Đổi góc xem không làm thay đổi ký hiệu. Chế độ học bắt đầu từ mặt U (trắng mặc định). Không có camera theo dõi việc xoay thật sau khi quét.</div>
-    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V3.0 · AI beta</div>
+    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V3.1 · AI beta</div>
   </div>
 </section>
 
@@ -345,7 +353,9 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 <script src="outdoor.js?v=2.5"></script>
 <script src="accum-scan.js?v=2.5"></script>
 <script src="grid-model.js?v=3.0"></script>
-<script src="grid-auto.js?v=3.0"></script>
+<script src="grid-auto.js?v=3.1"></script>
+<script src="grid-track.js?v=3.1"></script>
+<script src="inference-client.js?v=3.1"></script>
 <script src="smart-camera.js?v=2.4.1"></script>
 <script src="rubik-core.js"></script>
 <script src="rubik-player.js"></script>
@@ -515,6 +525,7 @@ const CAPTURE_COUNT=12;
 let autoShotEnabled=false,autoShotAfter=0,captureOrigin=null,captureTarget=CAPTURE_COUNT;
 let accum=null,previousOptical=null,hdrRestore=null,hdrRestoring=false;
 let autoGridEnabled=true,gridMap=null,gridLastMap=null,gridStable=0,gridReady=false,gridMissing=0,gridDetectCanvas=null,gridDetectCtx=null;
+let inference=null,inferenceFailed=false,gridEpoch=0,modelBusy=false,localEngine=null,liveYolo=null,blurBlocked=false;
 let liveReasons=Array(9).fill(''),shotReasons=Array(9).fill(''),liveBlocking=Array(9).fill(false),shotOpticalQuality=Array(9).fill(false);
 // A single robust classifier and optical-quality gate for every environment.
 // Keep the existing conservative path in the shared color/solver code.
@@ -1105,6 +1116,8 @@ function supportsTorch(){
 function updateCameraControls(){
   const blocked=cameraOpening||frozen||!!capFrames||torchBusy||hdrRestoring;
   $('sNoise').disabled=!!capFrames;$('sGr').disabled=!!capFrames||frozen||autoGridEnabled;
+  $('modelFile').disabled=!!stream||cameraOpening||modelBusy||typeof Worker==='undefined';$('modelUnload').disabled=!!stream||cameraOpening||modelBusy||!inference?.loaded();
+  if(!stream)$('btnCam').disabled=modelBusy||cameraOpening;
   $('autoGrid').disabled=!!capFrames||frozen||hdrRestoring||cameraOpening||!gridSupported();
   const shotBtn=$('btnShot'),labelShot=accum?'Hủy chụp':'📸 Chụp mặt này';if(shotBtn.textContent!==labelShot)shotBtn.textContent=labelShot;
   const select=$('cameraDevice'),flip=$('btnFlipCam'),rot=$('btnRotateCam'),torch=$('btnTorch');
@@ -1124,7 +1137,7 @@ function updateCameraControls(){
   $('cameraNote').hidden=!cameraNotice;
   $('cameraDeviceInfo').textContent=msg;
   torch.hidden=!stream||!cap;
-  $('btnShot').disabled=!stream||cameraOpening||frozen||hdrRestoring||(!accum&&autoGridEnabled&&!gridReady);
+  $('btnShot').disabled=!stream||cameraOpening||frozen||hdrRestoring||(!accum&&(blurBlocked||autoGridEnabled&&!gridReady));
   if(!stream)setGridStatus(autoGridEnabled?'Chưa bật camera':gridSupported()?'Căn lưới thủ công':'AI không tải được · Căn tay','wait');
   $('cameraWarning').hidden=!cameraMixedWarning;
   $('cameraWarning').textContent=cameraMixedWarning?'Đã giữ các mặt đã xác nhận. Camera hoặc nguồn sáng khác có thể lệch màu; nên dùng cùng một camera và quét lại các mặt không chắc chắn.':'';
@@ -1345,11 +1358,11 @@ function startScanLoop(v,session){
     videoFrameHandle=v.requestVideoFrameCallback(observe);
  }
  startPreviewLoop(v,session);
- const run=()=>{
+ const run=async()=>{
   if(session!==cameraSession||v!==window._vid)return;
   const start=Date.now();
   if(!frozen&&!document.hidden&&!cameraOpening){
-   try{if(tick())smartScanCount++;}catch(e){$('camMsg').textContent='Không lấy được mẫu camera. Thử tắt/bật camera.';}
+   try{if(await tick()&&session===cameraSession)smartScanCount++;}catch(e){$('camMsg').textContent='Không lấy được mẫu camera. Thử tắt/bật camera.';}
    measureCameraFps(v);
   }
   if(session===cameraSession&&v===window._vid)timer=setTimeout(run,frozen?250:RubikSmart.nextDelay(Date.now()-start,smartProfile.hard,!!capFrames));
@@ -1358,6 +1371,7 @@ function startScanLoop(v,session){
 }
 function stopScanLoop(){
  if(timer!==null)clearTimeout(timer);timer=null;
+ gridEpoch++;inference?.reset();localEngine?.reset();
  if(previewRaf!==null)window.cancelAnimationFrame(previewRaf);previewRaf=null;
  const v=window._vid;
  if(v&&videoFrameHandle!==null)try{v.cancelVideoFrameCallback?.(videoFrameHandle);}catch(e){}
@@ -1405,7 +1419,7 @@ async function toggleCam(){
   return startCamera();
 }
 async function startCamera(){
-  if(cameraOpening||stream)return false;
+  if(cameraOpening||stream||modelBusy)return false;
   const session=++cameraSession;
   cameraOpening=true;cameraNotice='';$('btnCam').disabled=true;updateCameraControls();
   let opened=null,v=null;
@@ -1419,6 +1433,8 @@ async function startCamera(){
     const actual=facingOf(getCameraSettings(),camTrack.label||'');
     if((cameraChoice==='front'&&actual==='environment')||(cameraChoice==='rear'&&actual==='user'))throw new Error('Thiết bị không chuyển sang đúng camera yêu cầu.');
     const track=camTrack;
+    await enableSmartFocus(track);
+    if(session!==cameraSession){opened.getTracks().forEach(t=>t.stop());return false;}
     try{v=await directCameraSource(track);}catch(e){
       if(session!==cameraSession){opened.getTracks().forEach(t=>t.stop());return false;}
       v=document.createElement('video');mountCameraVideo(v);
@@ -1531,6 +1547,7 @@ function setGridStatus(text,kind='wait'){
  $('mini').classList.toggle('grid-searching',autoGridEnabled&&!!stream&&!gridReady&&!frozen);
 }
 function resetAutoGrid(){
+ gridEpoch++;inference?.reset();localEngine?.reset();liveYolo=null;blurBlocked=false;
  gridMap=null;gridLastMap=null;gridStable=0;gridReady=false;gridMissing=0;
  setGridStatus(autoGridEnabled?'Đang tìm lưới 3×3':'Căn lưới thủ công','wait');
 }
@@ -1544,7 +1561,7 @@ function setAutoGrid(on){
 }
 function loseGrid(message){
  const wasReady=gridReady;
- gridMap=null;gridStable=0;gridReady=false;lastPreviewSamples=null;liveLighting=null;smartLastSampleAt=0;
+ liveYolo=null;gridMap=null;gridStable=0;gridReady=false;lastPreviewSamples=null;liveLighting=null;smartLastSampleAt=0;
  if(!accum){
    if(wasReady||previousOptical)resetTemporal();
    gridLastMap=null;
@@ -1559,27 +1576,73 @@ function loseGrid(message){
  }
  setGridStatus(message||'Đang tìm 9 ô · Có thể tắt AI để căn tay','wait');
 }
-function locateGrid(ctx,w,h){
- if(!gridSupported()){loseGrid('Không tải được AI · Tắt Tự tìm 9 ô để căn tay');return null;}
- if(accum&&Date.now()-accum.start>22000){abortAccum('Chưa đủ 9 ô sạch. Thử ánh sáng đều hơn hoặc căn tay.');resetAutoGrid();return null;}
- if(!gridDetectCanvas){gridDetectCanvas=document.createElement('canvas');gridDetectCtx=gridDetectCanvas.getContext('2d',{willReadFrequently:true});}
- const ratio=Math.min(1,176/Math.max(w,h)),dw=Math.max(1,Math.round(w*ratio)),dh=Math.max(1,Math.round(h*ratio));
- if(gridDetectCanvas.width!==dw)gridDetectCanvas.width=dw;
- if(gridDetectCanvas.height!==dh)gridDetectCanvas.height=dh;
- gridDetectCtx.drawImage(ctx.canvas,0,0,dw,dh);
- const found=RubikGrid.detect(gridDetectCtx.getImageData(0,0,dw,dh),RubikGridModel);
- if(!found){loseGrid();return null;}
- const map=RubikGrid.scaleMap(found.map,w/dw,h/dh);
- const same=gridLastMap&&RubikGrid.compatible(gridLastMap,map);
+function setModelStatus(msg){$('modelStatus').textContent=msg;}
+function getInference(){
+ if(inferenceFailed||typeof Worker==='undefined'||typeof RubikInference==='undefined')return null;
+ if(!inference)inference=RubikInference.create(()=>new Worker('grid-worker.js?v=3.1'),()=>{
+   inferenceFailed=true;setModelStatus('Worker lỗi · dùng AI nhẹ. Nạp lại model để thử lại.');
+ });
+ return inference;
+}
+async function loadYoloFile(file){
+ if(!file||stream||cameraOpening||modelBusy)return;
+ if(!/\.onnx$/i.test(file.name)||file.size<100000||file.size>30*1024*1024){setModelStatus('Chọn file ONNX 6 lớp, dung lượng 0,1–30 MB.');$('modelFile').value='';return;}
+ modelBusy=true;inferenceFailed=false;updateCameraControls();setModelStatus('Đang nạp và kiểm tra mô hình...');
+ try{
+   const client=getInference();if(!client)throw Error('Trình duyệt không hỗ trợ Web Worker');
+   if(!await client.load(await file.arrayBuffer()))throw Error('Không khởi tạo được mô hình');
+   setModelStatus('YOLO11n đã nạp · dùng AI nhẹ khi cần.');resetAutoGrid();
+ }catch(e){inference?.close('Nạp model thất bại',false);inferenceFailed=false;setModelStatus('Không nạp được model · dùng AI nhẹ. '+String(e.message||e).slice(0,160));}
+ finally{modelBusy=false;$('modelFile').value='';updateCameraControls();}
+}
+async function unloadYolo(){
+ if(stream||cameraOpening||modelBusy)return;
+ modelBusy=true;updateCameraControls();
+ try{await inference?.unload();}catch(e){inference?.close('Gỡ model',false);}
+ finally{modelBusy=false;resetAutoGrid();setModelStatus('Đã gỡ model · dùng AI nhẹ.');updateCameraControls();}
+}
+async function enableSmartFocus(track){
+ try{
+  const caps=track.getCapabilities?.()||{},settings=track.getSettings?.()||{};
+  if(!Array.isArray(caps.focusMode)||!caps.focusMode.includes('continuous')||settings.focusMode==='continuous')return;
+  await track.applyConstraints(mergeCameraConstraints(track,{focusMode:'continuous'}));
+ }catch(e){/* keep native autofocus */}
+}
+async function inferFrame(image){
+ const client=getInference();
+ if(client){
+   try{
+    const result=await client.frame(image);
+    if(result?.modelError)setModelStatus('YOLO lỗi · dùng AI nhẹ: '+String(result.modelError).slice(0,120));
+    return result;
+   }catch(e){inferenceFailed=true;client.close('Lỗi phân tích AI',false);setModelStatus('Worker không khả dụng · dùng AI nhẹ ở khung tiếp theo.');return null;}
+ }
+ if(typeof RubikTrack!=='undefined'){
+  if(!localEngine)localEngine=RubikTrack.create(RubikGrid,RubikOutdoor,RubikGridModel);
+  return localEngine.process(image);
+ }
+ return null;
+}
+function acceptGrid(result){
+ if(!result||result.kind==='lost'){loseGrid();return false;}
+ if(result.kind==='blur'){
+   blurBlocked=true;loseGrid('Ảnh nhòe · giữ yên để camera lấy nét');setCamQuality('Ảnh nhòe · chưa lấy mẫu','warn');return false;
+ }
+ if(result.kind!=='ok'||!result.map||!Array.isArray(result.samples)||result.samples.length!==9){loseGrid();return false;}
+ blurBlocked=false;
+ const map=result.map,same=gridLastMap&&RubikGrid.compatible(gridLastMap,map);
  if(accum&&accum.autoGrid&&gridLastMap&&!same){
    abortAccum('Rubik đổi góc hoặc vị trí quá nhiều. Quét lại để tránh nhầm thứ tự ô.');
-   resetAutoGrid();resetTemporal();return null;
+   resetAutoGrid();resetTemporal();return false;
  }
  if(!same&&!accum)resetTemporal();
  gridStable=same?Math.min(20,gridStable+1):1;
  gridLastMap=map;gridMap=map;gridMissing=0;gridReady=gridStable>=3;
- if(!gridReady){smartLastSampleAt=0;lastPreviewSamples=null;setGridStatus('Đang ổn định lưới 3×3','wait');}
- return gridMap;
+ liveYolo=result.source==='yolo'?result.stickers:null;
+ const source=result.source==='yolo'?'YOLO':result.source==='track'?'Tracking':'AI nhẹ';
+ if(!gridReady){smartLastSampleAt=0;lastPreviewSamples=null;setGridStatus('Đang ổn định lưới 3×3 · '+source,'wait');}
+ else setGridStatus('Đã tìm 9 ô · '+source,'good');
+ return gridReady;
 }
 function drawActiveGuide(ctx,w,h,samples){
  const cells=samples||Array.from({length:9},()=>({}));
@@ -1623,7 +1686,7 @@ function drawGuide(ctx,x0,y0,S,c,samples){
   }
   ctx.restore();
 }
-function tick(){
+async function tick(){
   const v=window._vid,cv=$('cv');if(!v||!v.videoWidth||!v.videoHeight||v.readyState<2||frozen)return false;
   const [W,H]=cameraFrameSize(v);
   const geometryKey=v.videoWidth+':'+v.videoHeight+':'+cameraRotation+':'+W+':'+H;
@@ -1640,18 +1703,30 @@ function tick(){
   const ctx=getAnalysisContext(W,H);drawCameraFrame(ctx,v,W,H);
   const S=Math.min(W,H)*gridSize,x0=(W-S)/2,y0=(H-S)/2,c=S/3;
   let samples=[];
+  const epoch=gridEpoch,session=cameraSession,started=Date.now(),capture=accum;
   try{
     if(autoGridEnabled){
-      const located=locateGrid(ctx,W,H);
-      if(!located||!gridReady){redrawCameraNow();updateCameraControls();return true;}
-      samples=RubikGrid.sample(ctx.getImageData(0,0,W,H),located,RubikOutdoor);
-      setGridStatus('Đã tìm 9 ô · Giữ đúng hướng','good');
+      const result=await inferFrame(ctx.getImageData(0,0,W,H));
+      if(epoch!==gridEpoch||session!==cameraSession||frozen||!stream||document.hidden||capture!==accum)return false;
+      if(Date.now()-started>1800){loseGrid('AI xử lý chậm · thử căn tay nếu cần');redrawCameraNow();updateCameraControls();return false;}
+      if(!acceptGrid(result)){redrawCameraNow();updateCameraControls();return true;}
+      samples=result.samples;
     }else{
+      liveYolo=null;blurBlocked=false;
+      if(typeof RubikTrack!=='undefined'){
+        const q=RubikTrack.fixedBlur(ctx.getImageData(0,0,W,H),gridSize,RubikGrid);
+        if(q.kind==='blur'){
+          blurBlocked=true;smartLastSampleAt=0;lastPreviewSamples=null;
+          if(!accum)resetTemporal();else if(Date.now()-accum.start>22000)abortAccum('Ảnh nhòe quá lâu · giữ yên rồi thử lại.');
+          setCamQuality('Ảnh nhòe · chưa lấy mẫu','warn');updateCameraControls();return true;
+        }
+      }
       const reader=RubikSmart.gridReader(ctx,W,H,gridSize);
       for(let i=0;i<9;i++)samples.push(sampleSticker(reader,x0+(i%3+.5)*c,y0+(Math.floor(i/3)+.5)*c,c));
       setGridStatus(gridSupported()?'Căn lưới thủ công':'AI không tải được · Căn tay','wait');
     }
   }catch(e){
+    if(epoch!==gridEpoch||session!==cameraSession||frozen||!stream)return false;
     if(autoGridEnabled){loseGrid('Không đọc được lưới AI. Thử căn tay hoặc đưa Rubik gần hơn.');redrawCameraNow();updateCameraControls();return true;}
     $('camMsg').textContent='⚠️ Không lấy được màu từ camera, hãy thử khởi động lại.';return;
   }
@@ -1665,7 +1740,7 @@ function tick(){
   liveLighting=assessLighting(samples);
   smartProfile=RubikSmart.updateProfile(smartProfile,samples,liveLighting,motion);
   // Required per-cell sample count is fixed for this capture.
-  smartLastSampleAt=Date.now();updateSmartStatus();
+  smartLastSampleAt=started;updateSmartStatus();
   // Theo dõi các vùng cháy sáng/tối trên dữ liệu thô, trước bất kỳ bộ lọc nào.
   updateLightingRecovery(liveLighting);
   maybeAdjustExposure(liveLighting,samples);
@@ -1683,9 +1758,10 @@ function tick(){
     const p=predictColor(avgRGB[i],refs);
     votes[i].push(p.color);if(votes[i].length>4)votes[i].shift();
     if(votes[i].filter(x=>x===p.color).length>=3||votes[i].length===1)detected[i]=p.color;
-    liveQuality[i]=samples[i].unreliable||p.margin<7||p.lowLight||p.provisional;
+    const y=liveYolo?.[i],disagree=y?.confidence>=.70&&y.color!==p.color;
+    liveQuality[i]=samples[i].unreliable||p.margin<7||p.lowLight||p.provisional||disagree;
     liveBlocking[i]=isOutdoor()&&!!samples[i].blocking;
-    liveReasons[i]=isOutdoor()?[...(samples[i].reasons||[]),...(p.provisional?['chưa đủ mẫu tâm']:p.margin<7?['màu gần nhau']:[])].join(', '):'';
+    liveReasons[i]=isOutdoor()?[...(samples[i].reasons||[]),...(p.provisional?['chưa đủ mẫu tâm']:p.margin<7?['màu gần nhau']:[]),...(disagree?['YOLO và màu RGB khác nhau']:[])].join(', '):'';
   }
   detected[4]=faces.find(f=>f.code===steps[step].c).color;
   const poor=samples.filter(s=>s.unreliable).length;
@@ -1701,7 +1777,9 @@ function tick(){
     const bad=liveLighting.bad||[], uncertain=liveQuality.filter(Boolean).length;
     $('outdoorQuality').textContent=bad.length?`Cần chụp lại ${bad.length}/9 ô: ${bad.join(', ')}.`:`${9-uncertain}/9 ô có dự đoán màu ổn · ${uncertain} ô cần đối chiếu.`;
   }
+  updateCameraControls();
   if(accum){
+    if(liveYolo&&!accum.busy&&!exposureBusy&&Date.now()>=accum.settleUntil&&accum.settleFrames===0)liveYolo.forEach((y,i)=>{if(y?.confidence>=.70&&RubikAccum.good(samples[i])){const vs=accum.yoloVotes[i];vs[y.color]=(vs[y.color]||0)+1;}});
     processAccum(samples);
   }else if(autoShotEnabled&&!done.every(Boolean)&&!done[step]&&Date.now()>=autoShotAfter&&
     (!autoGridEnabled||gridReady)&&RubikAccum.canStart(samples)&&stableFrames>=stableRequired()+3&&!exposureBusy&&!hdrRestoring&&Date.now()-aeLastAdjustmentAt>=1100&&expectedCenterLooksRight(samples)){shot(true);}
@@ -1724,6 +1802,8 @@ function finishShot(){
     if(p.margin<8)reasons.push('màu gần nhau');
     if(p.lowLight)reasons.push('màu tối');
     if(p.provisional)reasons.push('chưa đủ mẫu tâm');
+    const ys=Object.entries(state.yoloVotes?.[i]||{}).sort((a,b)=>b[1]-a[1]);
+    if(ys[0]&&ys[0][1]>=2&&ys[0][1]>(ys[1]?.[1]||0)&&ys[0][0]!==p.color)reasons.push('YOLO và màu RGB khác nhau');
     if(multi)reasons.push('đối chiếu mẫu đa phơi sáng');
     else if(recovered)reasons.push('mẫu ghép nhiều khung');
     shotReasons[i]=reasons.join(', ');
@@ -1833,6 +1913,7 @@ function processAccum(samples){
 function shot(automatic=false){
  if(accum){if(!automatic)abortAccum('Đã hủy chụp. Bấm Chụp mặt này để thử lại.');return;}
  if(!stream||frozen||capFrames||cameraOpening||hdrRestoring)return;
+ if(blurBlocked){$('camMsg').textContent='Ảnh đang nhòe. Giữ yên để camera lấy nét.';return;}
  if(autoGridEnabled&&!gridReady){$('camMsg').textContent='Chưa tìm đủ 9 ô. Đưa mặt Rubik vào camera hoặc tắt Tự tìm 9 ô để căn tay.';return;}
  if(!smartLastSampleAt||Date.now()-smartLastSampleAt>700){$('camMsg').textContent='Đang chờ ảnh camera.';return;}
  const samples=lastPreviewSamples;
@@ -1844,7 +1925,7 @@ function shot(automatic=false){
  }
  captureTarget=smartProfile.capture;accum=RubikAccum.create(captureTarget,samples,Date.now());
  if(!accum)return;
- accum.savedColors=Array(9).fill(null);accum.usedPartial=!liveLighting?.ok;accum.autoGrid=autoGridEnabled;
+ accum.savedColors=Array(9).fill(null);accum.usedPartial=!liveLighting?.ok;accum.autoGrid=autoGridEnabled;accum.yoloVotes=Array.from({length:9},()=>({}));
  capFrames=[];autoShotAfter=Date.now()+2500;$('liveBtns').hidden=false;updateAeControls();
  $('accumProgress').hidden=false;$('accumProgress').textContent='Đang tích lũy 0/9 ô sạch';
  $('camMsg').textContent='Giữ đúng mặt Rubik trong khung.';

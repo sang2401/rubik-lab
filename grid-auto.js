@@ -58,7 +58,11 @@ function inside(p,w,h){return Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=2
 function detect(image,model){
  if(!model||!Array.isArray(model.weights)||model.weights.length!==7)return null;
  const {width:w,height:h}=image;
- const ps=proposals(image).map(p=>({...p,prob:probability(p,model)})).filter(p=>p.prob>=model.threshold).sort((a,b)=>b.prob-a.prob).slice(0,32);
+ const ps=proposals(image).map(p=>({...p,prob:probability(p,model)})).filter(p=>p.prob>=model.threshold);
+ return fitGrid(ps,w,h);
+}
+function fitGrid(candidates,w,h){
+ const ps=candidates.slice().sort((a,b)=>b.prob-a.prob).slice(0,32);
  if(ps.length<9)return null;
  let best=null;
  for(const center of ps){
@@ -97,7 +101,7 @@ function detect(image,model){
    const mean=found.reduce((s,p)=>s+p.prob,0)/9;
    const score=mean-.25*error/9-.8*residual/9;
    if(score<.53)continue;
-   if(!best||score>best.score)best={map,score,cell,centers:found.map(p=>({x:p.x,y:p.y}))};
+   if(!best||score>best.score)best={map,score,cell,centers:found.map(p=>({x:p.x,y:p.y})),stickers:found.map(p=>({color:p.color||null,confidence:p.prob}))};
   }
  }
  return best;
@@ -130,5 +134,5 @@ function sample(image,map,outdoor){
  }
  return all;
 }
-return {proposals,probability,transform,point,scaleMap,detect,compatible,sample};
+return {proposals,probability,transform,point,scaleMap,detect,fitGrid,compatible,sample};
 });

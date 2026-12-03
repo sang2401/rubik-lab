@@ -56,3 +56,7 @@ Four additional simulated capture integration checks passed: partial capture sta
 160 synthetic training images, 2,149 proposal samples (1,080 positive, 1,069 negative). Separate 48 synthetic validation images: proposal TP 311, TN 245, FP 74, FN 13; 26/36 Rubik images localized correctly, 0/12 non-Rubik images returned a grid. Mean center localization error among successful detections 0.01525 sticker widths. Synthetic validation only.
 
 Nine integration checks passed using a synthetic held-out face and simulated DOM/canvas: detection, nine RGB samples, negative image, initial detection does not enable capture, three detections enable capture, loss clears geometry and sample time, brief loss pauses, prolonged loss cancels, manual fallback clears AI state. No real browser or camera testing.
+
+## V3.1 synthetic / mocked integration validation
+
+14 checks passed: RGB NCHW letterboxing, black padding/normalization, duplicate suppression, class mapping and inverse coordinates, projective nine-point fitting, both tensor layouts, V3.0 detector regression (26/36 correct, 0/12 false grids), synthetic face availability, YOLO-map input to raw optical sampling, same-frame labels, stale worker result rejection, worker load acknowledgement, model error fallback flag, and worker/page JavaScript syntax. Tensor outputs and worker events are simulated; no actual ONNX inference, real-camera, real-browser or phone performance test. Weights not bundled. Earlier synthetic optical-flow test 14/26 successful, all within 1.5 px on small 3,-2 px shifts.
