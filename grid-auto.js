@@ -198,7 +198,7 @@ function sample(image,map,outdoor){
  const {width:w,height:h,data}=image,all=[];
  for(let i=0;i<9;i++){
   const u=i%3+.5,v=(i/3|0)+.5,patches=[];
-  for(const dy of [-.22,0,.22])for(const dx of [-.22,0,.22]){
+  for(const [dx,dy] of (outdoor.samplingOffsets?outdoor.samplingOffsets(i===4):[-.22,0,.22].flatMap(y=>[-.22,0,.22].map(x=>[x,y])))){
    const bytes=new Uint8ClampedArray(7*7*4);let k=0;
    for(let y=0;y<7;y++)for(let x=0;x<7;x++){
     const p=point(map,u+dx+(x-3)*.02,v+dy+(y-3)*.02);

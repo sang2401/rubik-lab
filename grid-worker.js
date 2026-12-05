@@ -1,6 +1,6 @@
-/* V3.2.7: lightweight recognition and tracking; ONNX runs separately. */
+/* V3.2.9: lightweight recognition and tracking; ONNX runs separately. */
 'use strict';
-importScripts('binary-vision.js?v=3.2.7','outdoor.js?v=3.2.7','grid-model.js?v=3.0','grid-auto.js?v=3.2','grid-track.js?v=3.2.7','yolo-bridge.js?v=3.2.4');
+importScripts('binary-vision.js?v=3.2.7','robust-color.js?v=3.2.9','outdoor.js?v=3.2.9','grid-model.js?v=3.0','grid-auto.js?v=3.2.9','grid-track.js?v=3.2.7','yolo-bridge.js?v=3.2.4');
 const engine=RubikTrack.create(RubikGrid,RubikOutdoor,RubikGridModel,RubikBinary);
 const cache=RubikYoloBridge.createCache(RubikGrid,RubikTrack);
 function handle(m){

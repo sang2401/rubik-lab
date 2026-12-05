@@ -1,4 +1,11 @@
-# RUBIK LAB V3.2.8 — Adaptive Color Recovery
+# RUBIK LAB V3.2.9 — Robust Color Clustering
+
+## V3.2.9 — Robust Color Clustering
+
+- Tích hợp thuật toán từ ductm54/rubik_solver và donsolo-khalifa/RubikSolver (MIT, xem THIRD_PARTY_COLOR.md). Chọn cụm pixel LAB chủ đạo, tối đa 25 mẫu/patch; giữ nguyên kiểm tra lóa/tối và không dùng cụm thiếu đồng thuận. Ô tâm lấy 9 vùng trên vòng tròn, tránh logo, cho cả lưới tự động và căn tay.
+- Phân biệt đỏ/cam bằng ngưỡng từ tâm đáng tin hoặc hai cụm sắc độ đủ rõ; không tự tách một cụm đơn. LAB Chroma Capping bổ trợ điểm so màu sáng bạc, dùng trong phân loại và đối chiếu 54 ô. Màu xa mẫu tham chiếu hoặc trắng nghi bạc được đánh dấu cần kiểm tra, không tạo màu thứ bảy.
+- Với đỏ bị nhạt hồng có kênh đỏ sát bão hòa, dùng mẫu tâm đỏ độc lập và chênh lệch sắc độ để đề xuất cam có điều kiện, vẫn đánh dấu cần kiểm tra. Mở rộng vùng màu bạc vừa phải, không đoán cam nếu thiếu mẫu đỏ tốt hoặc đã có mẫu cam thật.
+- Giữ nguyên YOLO11n, Binary Vision, Glare Mask, Multi-Face, Smart Capture, đề xuất sửa phải được xác nhận. Không tải thêm model, không cần server Python.
 
 ## V3.2.8 — Adaptive Color Recovery
 

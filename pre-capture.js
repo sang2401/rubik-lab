@@ -18,7 +18,7 @@ function consensus(votes){
 function fuse(prediction,votes,optical=null){
  const ai=consensus(votes);
  if(!ai)return {color:prediction.color,agrees:false,conflict:false,usedYolo:false};
- const clean=!optical||!optical.washed&&!optical.unreliable&&!optical.recovered&&!optical.blocking&&!(optical.glare>.025)&&!(optical.specular>.015)&&!optical.reflectionPatches;
+ const clean=!prediction.unknown&&(!optical||!optical.washed&&!optical.unreliable&&!optical.recovered&&!optical.blocking&&!(optical.glare>.025)&&!(optical.specular>.015)&&!optical.reflectionPatches);
  if(ai.color===prediction.color)return {color:prediction.color,agrees:clean,conflict:false,usedYolo:false};
  // A repeated high-confidence AI prediction can assist an uncertain RGB result.
  // Disagreement is ALWAYS flagged for human review; never override strong RGB.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RUBIK LAB V3.2.8 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
+<title>RUBIK LAB V3.2.9 — Quét &amp; giải Rubik &amp; Học giải 3D</title>
 <style>
 /* Rubik Lab — desktop-first layout inspired by the supplied reference */
 :root{color-scheme:light;--ink:#22354c;--muted:#77879b;--blue:#1979d6;--blue-deep:#1264b8;--line:#e3eaf3;--shadow:0 12px 35px rgba(50,83,123,.10),0 3px 10px rgba(55,81,122,.055);--tile:clamp(27px,3.02vw,43px)}
@@ -221,7 +221,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 
 <!-- LEFT: Camera / manual paint controls -->
 <aside class="left" aria-label="Bảng điều khiển Rubik">
-  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V3.2.8 · Multi-Face beta</span></div>
+  <div class="brandline"><span class="brandmark" aria-hidden="true">◆</span><strong class="brandtitle">RUBIK LAB</strong><span class="brandtag">V3.2.9 · Multi-Face beta</span></div>
   <div class="resume-note" id="resumeNotice" hidden><span id="resumeText"></span><div id="resumeActions" class="row"><button class="btn secondary-btn" type="button" onclick="resumeSavedProgress()">Tiếp tục</button><button class="btn secondary-btn" type="button" onclick="discardSavedProgress()">Quét mới</button></div></div>
   <div class="tabs" role="group" aria-label="Chế độ nhập màu">
     <button class="tab on" id="tabCam" type="button" onclick="setMode('cam')">📷 Quét camera</button>
@@ -331,7 +331,7 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
     <div class="v2-speed"><label for="v2Speed">Tốc độ</label><input id="v2Speed" type="range" min="0.5" max="2.5" step="0.1" value="1"><b id="v2SpeedVal">1.0×</b></div>
     <div class="v2-moves" id="v2Moves" aria-label="Danh sách bước xoay"></div>
     <div class="v2-note">Giữ quy ước mặt ban đầu: U trên, R phải, F trước, D dưới, L trái, B sau. Đổi góc xem không làm thay đổi ký hiệu. Chế độ học bắt đầu từ mặt U (trắng mặc định). Không có camera theo dõi việc xoay thật sau khi quét.</div>
-    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V3.2.8 · Multi-Face beta</div>
+    <div class="v2-credits">Lấy cảm hứng từ <a href="https://github.com/leereilly/rubiks-rubrics" target="_blank" rel="noopener noreferrer">Rubik's Rubrics</a> · RUBIK LAB V3.2.9 · Multi-Face beta</div>
   </div>
 </section>
 
@@ -357,12 +357,13 @@ input[type=text]:focus{border-color:#1784df;box-shadow:0 0 0 3px #daeeff}
 </div></div>
 
 <script src="binary-vision.js?v=3.2.7"></script>
-<script src="outdoor.js?v=3.2.7"></script>
+<script src="robust-color.js?v=3.2.9"></script>
+<script src="outdoor.js?v=3.2.9"></script>
 <script src="accum-scan.js?v=3.2.8"></script>
-<script src="pre-capture.js?v=3.2.8"></script>
-<script src="color-recovery.js?v=3.2.8"></script>
+<script src="pre-capture.js?v=3.2.9"></script>
+<script src="color-recovery.js?v=3.2.9"></script>
 <script src="grid-model.js?v=3.0"></script>
-<script src="grid-auto.js?v=3.2"></script>
+<script src="grid-auto.js?v=3.2.9"></script>
 <script src="grid-track.js?v=3.2.7"></script>
 <script src="inference-client.js?v=3.2.4"></script>
 <script src="model-store.js?v=3.1.1"></script>
@@ -667,7 +668,7 @@ function hsvPrediction(rgb){
     Math.min(hMargin*.9,Math.abs(s-whiteTh)*110);
   return {color,margin,distance:Infinity,lowLight:v<.30,provisional:true};
 }
-function predictColor(rgb,refs=null){
+function predictColorBase(rgb,refs=null){
   if(!refs)refs=colorReferences();
   const fallback=hsvPrediction(rgb),known=COLORS.filter(c=>refs[c]),feat=colorFeature(rgb);
   const washed=RubikColor.washedPrediction(feat,refs,colorFeature,featureDist);
@@ -693,14 +694,35 @@ function predictColor(rgb,refs=null){
   }
   return {...fallback,margin:Math.min(5,fallback.margin),provisional:true};
 }
+// One shared classifier for preview, capture and downstream comparison.
+function predictColor(rgb,refs=null){
+ refs=refs||colorReferences();
+ const p=predictColorBase(rgb,refs),f=colorFeature(rgb),ro=RubikRobust.splitColor(f,refs.roSplit);
+ if(ro&&ro.margin>=5&&['R','O'].includes(p.color)&&p.color!==ro.color&&
+    (ro.source==='centers'||p.provisional||p.washed||p.margin<10)){
+  p.color=ro.color;p.margin=Math.min(7,ro.margin);p.provisional=p.provisional||ro.source!=='centers';p.adaptive=true;
+ }
+ if(RubikRobust.salmonCandidate(rgb,f,refs)&&['R','O','W'].includes(p.color)){
+  p.color='O';p.washed=true;p.margin=Math.min(p.margin,5);p.provisional=true;p.adaptive=true;
+ }
+ const full=RubikColor.referenceSet(refs,colorFeature),ref=full[p.color];
+ const distance=RubikRobust.cappedDistance(f.lab,ref.lab);
+ // Unknown is a review flag, never an invented seventh cube color.
+ p.unknown=distance>42||p.lowLight||!!(refs.ambiguousWhite&&p.color==='W'&&f.v>.80&&f.s<.12);
+ if(p.unknown){p.margin=Math.min(p.margin,5);p.provisional=true;}
+ return p;
+}
 // The currently visible center provides an additional *provisional* reference for
 // the other eight stickers, but it is never used to validate its own orientation.
-function previewReferences(centerRgb,optical=null,ai=null){
+function previewReferences(centerRgb,optical=null,ai=null,samples=null){
  const refs=colorReferences();
  if(centerRgb&&centerRgb.every(Number.isFinite)&&optical){
   const expected=faces.find(f=>f.code===steps[step].c).color,feat=colorFeature(centerRgb);
   if(!refs[expected]&&RubikColor.trustCenter(feat,expected,optical)&&hsvPrediction(centerRgb).color===expected&&!(ai?.confidence>=.75&&ai.color&&ai.color!==expected))refs[expected]=feat;
  }
+ const good=(samples||[]).filter(s=>s?.rgb&&!s.blocking&&!s.unreliable&&!s.washed).map(s=>colorFeature(s.rgb));
+ refs.roSplit=RubikRobust.redOrangeSplit(good,refs);
+ refs.ambiguousWhite=(samples||[]).filter(s=>s?.rgb&&RubikColor.paleRgb(s.rgb)).length>=3;
  return refs;
 }
 function resetTemporal(){
@@ -1603,8 +1625,8 @@ function sampleCell(d){
   return {rgb:[histMed(h[0],total),histMed(h[1],total),histMed(h[2],total)],glare:glare/n,dark:dark/n,weak:valid<n*.28};
 }
 // Năm mẫu nhỏ nằm trong tâm sticker, chống trường hợp điểm lóe nằm đúng giữa một ô.
-function sampleSticker(ctx,cx,cy,cellWidth){
-  if(isOutdoor())return RubikOutdoor.sticker(ctx,cx,cy,cellWidth);
+function sampleSticker(ctx,cx,cy,cellWidth,center=false){
+  if(isOutdoor())return RubikOutdoor.sticker(ctx,cx,cy,cellWidth,center);
   const offsets=[[0,0],[-.18,0],[.18,0],[0,-.18],[0,.18]];
   const radius=Math.max(3,Math.round(cellWidth*.095));
   const samples=offsets.map(([dx,dy])=>{
@@ -1688,7 +1710,7 @@ function updateEngineStatus(){
 }
 function getInference(){
  if(inferenceFailed||typeof Worker==='undefined'||typeof RubikInference==='undefined')return null;
- if(!inference)inference=RubikInference.create(()=>new Worker('grid-worker.js?v=3.2.7'),()=>new Worker('yolo-worker.js?v=3.2.3'),()=>{
+ if(!inference)inference=RubikInference.create(()=>new Worker('grid-worker.js?v=3.2.9'),()=>new Worker('yolo-worker.js?v=3.2.3'),()=>{
    inferenceFailed=true;setModelStatus('Worker nhẹ lỗi · dùng AI nhẹ trên luồng chính.');
  },()=>{
    const s=inference?.status();
@@ -1889,7 +1911,7 @@ async function tick(){
         }
       }
       const reader=RubikSmart.gridReader(ctx,W,H,gridSize);
-      for(let i=0;i<9;i++)samples.push(sampleSticker(reader,x0+(i%3+.5)*c,y0+(Math.floor(i/3)+.5)*c,c));
+      for(let i=0;i<9;i++)samples.push(sampleSticker(reader,x0+(i%3+.5)*c,y0+(Math.floor(i/3)+.5)*c,c,i===4));
       setGridStatus(gridSupported()?'Căn lưới thủ công':'AI không tải được · Căn tay','wait');
     }
   }catch(e){
@@ -1926,15 +1948,15 @@ async function tick(){
       preCapture.push(samples,{key:preCaptureKey(),frameKey,at:started,now:Date.now(),target:smartProfile.capture,yolo:freshYolo?liveYolo:null});
     }else preCapture.reset();
   }
-  const evidence=accum?.yoloVotes||preCapture.evidence(),refs=previewReferences(avgRGB[4],samples[4],liveYolo?.[4]);
+  const evidence=accum?.yoloVotes||preCapture.evidence(),refs=previewReferences(avgRGB[4],samples[4],liveYolo?.[4],samples);
   for(let i=0;i<9;i++){
     const p=predictColor(avgRGB[i],refs),fusion=RubikPreCapture.fuse(p,evidence[i],samples[i]),color=fusion.color;
     votes[i].push(color);if(votes[i].length>4)votes[i].shift();
     if(votes[i].filter(x=>x===color).length>=3||votes[i].length===1)detected[i]=color;
     const y=liveYolo?.[i],disagree=fusion.conflict||y?.confidence>=.70&&y.color!==p.color;
-    liveQuality[i]=samples[i].unreliable||samples[i].washed||p.washed||p.lowLight||((p.margin<7||p.provisional)&&!fusion.agrees)||disagree;
+    liveQuality[i]=samples[i].unreliable||samples[i].washed||p.washed||p.unknown||p.lowLight||((p.margin<7||p.provisional)&&!fusion.agrees)||disagree;
     liveBlocking[i]=isOutdoor()&&!!samples[i].blocking;
-    liveReasons[i]=isOutdoor()?[...(samples[i].reasons||[]),...(samples[i].washed||p.washed?['màu bạc sáng · cần kiểm tra']:[]),...(p.provisional?['chưa đủ mẫu tâm']:p.margin<7?['màu gần nhau']:[]),...(disagree?['YOLO và màu RGB khác nhau']:[])].join(', '):'';
+    liveReasons[i]=isOutdoor()?[...(samples[i].reasons||[]),...(samples[i].washed||p.washed?['màu bạc sáng · cần kiểm tra']:[]),...(p.unknown?['màu không đủ tin cậy']:[]),...(p.provisional?['chưa đủ mẫu tâm']:p.margin<7?['màu gần nhau']:[]),...(disagree?['YOLO và màu RGB khác nhau']:[])].join(', '):'';
   }
   detected[4]=faces.find(f=>f.code===steps[step].c).color;
   const centerOK=centerVerified(samples,liveYolo?.[4]);
@@ -1972,7 +1994,7 @@ function finishShot(){
   releaseAccum(); // Restore bracketed exposure only after confirmation/retake.
   avgRGB=selected.map(s=>s.rgb.slice());
   const centerConsensus=RubikPreCapture.consensus(shotAi[4]);
-  const refs=previewReferences(avgRGB[4],selected[4],centerConsensus?{color:centerConsensus.color,confidence:.80}:null),predictions=avgRGB.map(rgb=>predictColor(rgb,refs));
+  const refs=previewReferences(avgRGB[4],selected[4],centerConsensus?{color:centerConsensus.color,confidence:.80}:null,selected),predictions=avgRGB.map(rgb=>predictColor(rgb,refs));
   const fusion=predictions.map((p,i)=>RubikPreCapture.fuse(p,state.yoloVotes?.[i],selected[i]));
   detected=fusion.map(p=>p.color);
   const expected=faces.find(f=>f.code===steps[step].c).color;detected[4]=expected;
@@ -1982,6 +2004,7 @@ function finishShot(){
     if(s.washed||p.washed)reasons.push('màu bạc sáng · đối chiếu màu thật');
     if(p.margin<8&&!fusion[i].agrees)reasons.push('màu gần nhau');
     if(p.lowLight)reasons.push('màu tối');
+    if(p.unknown)reasons.push('màu không đủ tin cậy');
     if(p.provisional&&!fusion[i].agrees)reasons.push('chưa đủ mẫu tâm');
     const ys=Object.entries(state.yoloVotes?.[i]||{}).sort((a,b)=>b[1]-a[1]);
     if(fusion[i].conflict||(ys[0]&&ys[0][1]>=2&&ys[0][1]>(ys[1]?.[1]||0)&&ys[0][0]!==p.color))reasons.push('YOLO và màu RGB khác nhau');
@@ -2085,7 +2108,7 @@ function processAccum(samples,yolo=null){
  if(result.kind==='moved'){abortAccum('Rubik đã đổi hướng hoặc lệch ô. Quét lại để tránh ghép nhầm.');return;}
  if(result.kind==='accepted'||result.kind==='complete'){
    RubikPreCapture.addVotes(state.yoloVotes,yolo,samples,RubikAccum);
-   const refs=previewReferences(state.anchor[4],samples[4],liveYolo?.[4]);
+   const refs=previewReferences(state.anchor[4],samples[4],liveYolo?.[4],samples);
    state.cells.forEach((list,i)=>{if(list.length>=state.target&&!state.savedColors[i]){
      const rgb=[0,1,2].map(k=>median(list.map(s=>s.rgb[k])));
      state.savedColors[i]=i===4?faces.find(f=>f.code===steps[step].c).color:predictColor(rgb,refs).color;
@@ -2116,7 +2139,7 @@ function shot(automatic=false){
  accum=prepared||RubikAccum.create(captureTarget,samples,now);
  if(!accum)return;
  accum.savedColors=Array(9).fill(null);accum.usedPartial=!!accum.usedPartial||!liveLighting?.ok;accum.autoGrid=autoGridEnabled;accum.yoloVotes=accum.yoloVotes||RubikPreCapture.emptyVotes();
- const refs=previewReferences(accum.anchor[4],samples[4],liveYolo?.[4]);
+ const refs=previewReferences(accum.anchor[4],samples[4],liveYolo?.[4],samples);
  accum.cells.forEach((list,i)=>{if(list.length>=accum.target){
    const rgb=[0,1,2].map(k=>median(list.map(s=>s.rgb[k])));
    accum.savedColors[i]=i===4?faces.find(f=>f.code===steps[step].c).color:RubikPreCapture.fuse(predictColor(rgb,refs),accum.yoloVotes[i]).color;
@@ -2225,7 +2248,13 @@ function autoFix(){
   const free=cells.filter(c=>!c.fixed),colList=[];
   cols.forEach(k=>{for(let j=0;j<cap[k];j++)colList.push(k);});
   if(colList.length!==free.length){$('camMsg').textContent='⚠️ Số lượng màu đã khóa không khớp. Vui lòng kiểm tra lại.';return;}
-  const costFor=(c,k)=>RubikColor.cost(c.feature,refs[k],k,featureDist)+RubikColor.aiPenalty(c.ai,k,RubikPreCapture.consensus,c.poor||RubikColor.pale(c.feature)||!trusted[k]);
+  const split=RubikRobust.redOrangeSplit(cells.filter(c=>!c.poor&&!RubikColor.pale(c.feature)).map(c=>c.feature),trusted);
+  const costFor=(c,k)=>{
+    const base=RubikColor.adaptedCost(c.feature,refs[k],k,featureDist,split);
+    const salmon=RubikRobust.salmonCandidate(c.rgb,c.feature,trusted);
+    const optical=salmon&&k==='O'?Math.min(base,RubikColor.adaptedCost(c.feature,refs.R,'R',featureDist,split)+3):base+(salmon&&(k==='R'||k==='W')?8:0);
+    return optical+RubikColor.aiPenalty(c.ai,k,RubikPreCapture.consensus,c.poor||RubikColor.pale(c.feature)||!trusted[k]);
+  };
   const findColors=()=>{
     if(!free.length)return [];
     const ans=hungarian(free.map(c=>colList.map(k=>costFor(c,k))));

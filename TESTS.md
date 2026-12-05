@@ -108,3 +108,11 @@ Actual pinned model metadata was inspected (7 classes, `[1,11,8400]`). `node tes
 ## V3.2.8 — Adaptive Color Recovery
 
 - 30 kiểm tra mới, 5 kiểm tra phân loại LAB/RGB thật của app trên 65% màn sương trung tính, 20 pre-capture, 20 binary-vision và 20 assert outdoor; kiểm tra cú pháp. Chưa đo ảnh thực iPhone hoặc ONNX thật.
+
+
+## V3.2.9 — Robust Color Clustering
+
+- `node tests/robust-color.cjs`: cụm pixel, độ đồng nhất, giới hạn chi phí, lấy mẫu tâm vòng tròn tự động/căn tay, phân biệt đỏ/cam, capped LAB và cờ không chắc chắn. Không khôi phục màu mất hoàn toàn.
+
+- Replay 6 JPEG thật của bộ `stickered-robot` (ảnh webcam dư sáng, source dwalton76/rubiks-cube-tracker via ductm54/rubik_solver, MIT), dùng góc lưới có nhãn và chỉ đếm 48 ô không phải tâm. V3.2.8: 33/48 dự đoán thô, 26/34 ô không bị chặn; V3.2.9 tinh chỉnh: 39/48 dự đoán thô, 32/34 ô không bị chặn. 14 ô không đủ chất lượng ở cả hai bản. 18/18 ca màu tổng hợp ở 0%, 35%, 65% pha sáng trắng. Đã dùng chính bộ ảnh này để tinh chỉnh nên không phải kiểm thử độc lập. Không kiểm thử phát hiện lưới, ONNX thật hay camera iPhone bằng replay này.
+- Chạy lại: Node 18+, `npm install --no-save --no-package-lock jpeg-js`, `node tests/replay-color.cjs`. Chỉ phụ thuộc dev, không dùng khi chạy web app. Replay tải fixture từ revision cố định.
