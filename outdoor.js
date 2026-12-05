@@ -6,7 +6,10 @@ const max=a=>Math.max(...a),min=a=>Math.min(...a),sat=a=>max(a)?(max(a)-min(a))/
 const chroma=a=>{const s=a[0]+a[1]+a[2]||1;return a.map(v=>v/s);};
 const chromaDist=(a,b)=>Math.hypot(...chroma(a).map((v,k)=>v-chroma(b)[k]));
 const rgbMed=a=>[0,1,2].map(k=>median(a.map(p=>p[k])));
-const fraction=(a,f)=>a.filter(f).length/a.length;
+const fraction=(a,f)=>a.length?a.filter(f).length/a.length:0;
+// When LAB splits the same sticker only by lightness, keep real measured RGB.
+// Require a large chromatic majority; never bypass clipped/dark pixel checks.
+const sameChroma=(a,b)=>chromaDist(a,b)<=.055&&Math.abs(sat(a)-sat(b))<=.14;
 function patch(data){
  const n=data.length/4,all=Array.from({length:3},()=>new Uint32Array(256)),clean=Array.from({length:3},()=>new Uint32Array(256));
  let glare=0,dark=0,neutralBright=0,channelClip=0,valid=0;
@@ -21,9 +24,12 @@ function patch(data){
   clean[0][r]++;clean[1][g]++;clean[2][b]++;valid++;pixels.push([r,g,b]);
  }
  const histMedian=(h,count)=>{let sum=0;for(let v=0;v<256;v++){sum+=h[v];if(sum>=Math.max(1,count/2))return v;}return 0;};
- const mode=Robust?.dominant(Robust.boundedPixels(pixels));
- const rgb=mode?.purity>=.66?mode.rgb:(valid?clean:all).map(h=>histMedian(h,valid||n));
- return {rgb,purity:mode?.purity??(valid?1:0),glare:glare/n,dark:dark/n,neutralBright:neutralBright/n,channelClip:channelClip/n,valid:valid/n,specular:(mask?.specular||0)/n};
+ const bounded=Robust?.boundedPixels(pixels)||[],mode=Robust?.dominant(bounded);
+ const medianRgb=(valid?clean:all).map(h=>histMedian(h,valid||n));
+ const chromaAgreement=fraction(bounded,p=>sameChroma(p,medianRgb));
+ const shadeOnly=!!mode&&mode.purity<.66&&bounded.length>=5&&chromaAgreement>=.80;
+ const rgb=mode?.purity>=.66?mode.rgb:medianRgb;
+ return {rgb,shadeOnly,purity:shadeOnly?chromaAgreement:mode?.purity??(valid?1:0),glare:glare/n,dark:dark/n,neutralBright:neutralBright/n,channelClip:channelClip/n,valid:valid/n,specular:(mask?.specular||0)/n};
 }
 function sticker(ctx,cx,cy,cell,center=false){
  const r=Math.max(3,Math.round(cell*.07)),ps=[];
@@ -47,18 +53,19 @@ function summarize(ps){
  const brightnessSpread=levels[Math.floor((levels.length-1)*.85)]-levels[Math.floor((levels.length-1)*.15)];
  const severeGlare=glare>=.12||hot>=.22;
  const severeDark=dark>=.25||shadow>=.34||max(rgb)<43;
- const mixed=chosen.length<5||(mode&&mode.purity<.67)||off>=.26||(brightnessSpread>100&&levels[0]<65);
+ const shadeOnly=!!mode&&mode.purity<.67&&chosen.length>=5&&fraction(chosen,p=>sameChroma(p.rgb,rgb))>=.80;
+ const mixed=chosen.length<5||(mode&&mode.purity<.67&&!shadeOnly)||off>=.26||(brightnessSpread>100&&levels[0]<65);
  const reasons=[];
  if(severeGlare||hot>0||glare>.025)reasons.push('chói');
  const specular=ps.reduce((a,p)=>a+(p.specular||0),0)/ps.length;
  if(specular>.015||reflections.size)reasons.push('phản chiếu · đã loại vùng nghi ngờ');
  if(severeDark||shadow>0||dark>.05)reasons.push('tối');
  if(mixed||off>0||brightnessSpread>70)reasons.push('không đều');
- if(ps.some(p=>(p.purity??1)<.80&&p.valid>=.65)||(mode&&mode.purity<.80&&chosen.length>=5))reasons.push('nhóm màu không đồng nhất');
+ if(ps.some(p=>(p.purity??1)<.80&&p.valid>=.65)||(mode&&mode.purity<.80&&chosen.length>=5&&!shadeOnly))reasons.push('nhóm màu không đồng nhất');
  if(coloredClip>=.55)reasons.push('kênh màu bão hòa');
  const recovered=severeGlare&&!severeDark&&!mixed&&fraction(ps,p=>p.glare>=.85)<.22&&coloredMajority&&chosen.length>=6&&off<.15&&max(rgb)<240&&chosen.every(p=>p.glare<.08&&p.valid>=.85);
  const blocking=(severeGlare&&!recovered)||severeDark||mixed;
- return {rgb,purity:mode?.purity??0,glare,dark,hot,shadow,specular,reflectionPatches:reflections.size,variation:brightnessSpread,severeGlare:severeGlare&&!recovered,recovered,severeDark,mixed,blocking,unreliable:reasons.length>0,weak:chosen.length<5,reasons};
+ return {rgb,shadeOnly,purity:shadeOnly?fraction(chosen,p=>sameChroma(p.rgb,rgb)):mode?.purity??0,glare,dark,hot,shadow,specular,reflectionPatches:reflections.size,variation:brightnessSpread,severeGlare:severeGlare&&!recovered,recovered,severeDark,mixed,blocking,unreliable:reasons.length>0,weak:chosen.length<5,reasons};
 }
 function assess(samples){
  if(!samples||samples.length!==9)return {ok:false,type:'wait',message:'Chưa đủ dữ liệu ánh sáng',exposureHint:0};

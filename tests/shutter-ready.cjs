@@ -1,0 +1,22 @@
+const O=require('../outdoor.js'),A=require('../accum-scan.js'),P=require('../pre-capture.js');
+const checks=[];function ok(v,n){if(!v)throw Error(n);checks.push(n);}
+const bytes=a=>Uint8ClampedArray.from(a.flatMap(p=>[...p,255]));
+const shades=[[80,40,20],[105,52,26],[130,65,32],[150,75,37],[175,87,44],[190,95,47],[205,102,51],[220,110,55],[230,115,58]];
+const patches=shades.map(rgb=>O.patch(bytes(Array(25).fill(rgb))));
+const sample=O.summarize(patches);
+ok(!sample.blocking&&sample.shadeOnly&&A.good(sample),'same chromatic sticker under shadow is not rejected merely for LAB lightness');
+const local=O.patch(bytes(shades.flatMap(rgb=>Array(3).fill(rgb))));
+ok(local.purity>=.8&&local.shadeOnly,'local patch tolerates consistent chroma across brightness');
+const red=O.patch(bytes(Array(25).fill([180,40,35]))),blue=O.patch(bytes(Array(25).fill([35,65,180])));
+ok(O.summarize([...Array(5).fill(red),...Array(4).fill(blue)]).blocking,'two different colors still rejected');
+const white=O.patch(bytes(Array(25).fill([255,255,255])));
+ok(O.summarize(Array(9).fill(white)).blocking,'full clipping still rejected');
+ok(O.summarize([...Array(7).fill(red),white,white]).blocking,'two clipped regions still rejected');
+const cache=P.create(A,{maxAge:15000,freshMs:1800});
+const clean=Array(9).fill({rgb:[180,50,40]});
+for(let i=1;i<=16;i++)cache.push(clean,{key:'one',frameKey:String(i),at:i*700,now:i*700+800,target:16});
+ok(cache.status(12000).ready,'slow but fresh distinct frames can fill 16 sample target');
+ok(cache.take(clean,{key:'one',target:16,now:12000})?.cells.every(c=>c.length===16),'ready buffer completes capture immediately');
+ok(!cache.status(12000).ready,'consumed buffer cannot be reused');
+module.exports=checks;
+if(require.main===module)console.log(JSON.stringify(checks,null,2));

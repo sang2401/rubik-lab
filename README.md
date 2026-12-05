@@ -1,4 +1,10 @@
-# RUBIK LAB V3.2.9 — Robust Color Clustering
+# RUBIK LAB V3.2.10 — Reliable Shutter
+
+## V3.2.10 — Reliable Shutter
+
+- Nút Chụp ghi nhận một yêu cầu tối đa 12 giây, tự thực hiện khi lưới, độ nét, phơi sáng và mẫu đủ điều kiện. Bấm lần nữa hủy. Hủy yêu cầu khi đổi camera/mặt/lưới hoặc phát hiện mặt khác; nếu chưa có mẫu lúc bấm thì phải khớp tâm cần quét trước khi chụp. Giữ một dòng trạng thái ngắn.
+- Đồng bộ thời hạn ảnh 1.8 giây với bộ theo dõi, bộ đệm trước chụp tối đa 15 giây/36 khung, vẫn kiểm tra ảnh mới và sự khớp màu từng ô. Không tạo mẫu giả. Không coi giới hạn phơi sáng là một lần điều chỉnh mới.
+- Khi các vùng LAB chỉ khác độ sáng nhưng ít nhất 80% mẫu có tỷ lệ RGB và bão hòa tương đồng, cho phép lấy trung vị RGB đo thật. Không bỏ qua ngưỡng cháy sáng, tối, hai màu khác nhau hay lưới không ổn định. Giữ nguyên bộ phân loại màu V3.2.9.
 
 ## V3.2.9 — Robust Color Clustering
 
