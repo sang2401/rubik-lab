@@ -67,6 +67,24 @@ function representative(list){
  return {...g[0],rgb,variation,washed:g.some(s=>s.washed),blocking:false,weak:false,severeGlare:false,severeDark:false,mixed:false,unreliable:g.some(s=>s.unreliable)||groups.length>1||variation>12,reasons,levels:groups.length,sampleCount:list.length};
 }
 function finish(state){if(!complete(state))return null;return state.cells.map(representative);}
+// V3.2.11: consume only measured samples available at the instant of the tap.
+// Keep a blocked current cell blocked, even if an earlier frame looked good.
+// A short buffer affects confidence, not whether the shutter can finish.
+function finishInstant(state,samples,{stable=true,minSamples=3}={}){
+ if(!Array.isArray(samples)||samples.length!==9)return null;
+ const matched=state&&Array.isArray(state.cells)&&state.cells.length===9&&compare(state.anchor,samples).kind==='match';
+ const selected=samples.map((current,i)=>{
+  if(!good(current))return {...current,rgb:null,blocking:true,unreliable:true,instantFew:true,sampleCount:0,reasons:[...new Set([...(current?.reasons||[]),'thiếu dữ liệu màu · chụp lại'])]};
+  const history=matched?state.cells[i].filter(good):[];
+  // The latest frame may already be included in the rolling buffer.
+  // Never add it a second time or pad to the desired target.
+  const use=history.length?history:[{...current,level:0}];
+  const result=representative(use),few=use.length<minSamples||!stable;
+  const reasons=[...new Set([...(result.reasons||[]),...(current.reasons||[]),...(few?['ít mẫu ổn định · đối chiếu màu thật']:[])])];
+  return {...result,washed:!!(result.washed||current.washed),recovered:!!(result.recovered||current.recovered),unreliable:!!(result.unreliable||current.unreliable),variation:Math.max(result.variation||0,current.variation||0),glare:Math.max(result.glare||0,current.glare||0),specular:Math.max(result.specular||0,current.specular||0),reflectionPatches:Math.max(result.reflectionPatches||0,current.reflectionPatches||0),instantFew:few,sampleCount:use.length,reasons};
+ });
+ return {selected,matched:!!matched,blocked:selected.map((s,i)=>s.blocking?i:-1).filter(i=>i>=0)};
+}
 // Try distinct, bounded exposure levels only for still-missing stickers.
 function bracket(state,samples,method,range,base,current){
  if(!Number.isFinite(base)||!Number.isFinite(current)||!range||state.brackets>=3)return null;
@@ -86,5 +104,5 @@ function bracket(state,samples,method,range,base,current){
 }
 // Normalize brightness for Lab color matching without manufacturing clipped RGB.
 function normalizedRgb(rgb){const hi=max(rgb);return hi>0?rgb.map(x=>x*185/hi):rgb.slice();}
-return {good,canStart,compare,motion,create,counts,complete,pending,ingest,finish,bracket,normalizedRgb};
+return {good,canStart,compare,motion,create,counts,complete,pending,ingest,finish,finishInstant,bracket,normalizedRgb};
 });

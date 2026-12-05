@@ -1,4 +1,10 @@
-# RUBIK LAB V3.2.10 — Reliable Shutter
+# RUBIK LAB V3.2.11 — Instant Capture
+
+## V3.2.11 — Instant Capture
+
+- Chụp tay sử dụng ngay ảnh phân tích đã được xác nhận mới nhất (tối đa 1.8s) và những mẫu RGB/YOLO thực sự đã thu trước lúc bấm. Không tạo phiên tích lũy hoặc chờ thêm 12–16 khung, không xếp hàng, không hiện Hủy chụp. Nếu chưa có ảnh/lưới hợp lệ hoặc ảnh nhòe, báo ngay và người dùng tự bấm lại.
+- Dùng một mẫu thật nếu chưa có bộ đệm; ít hơn 3 mẫu hoặc chưa ổn định đánh dấu đối chiếu. Mẫu hiện tại bị chặn không được mượn màu cũ: để trống ô ngoài tâm, giữ tâm quy ước nhưng báo lỗi, vô hiệu Xác nhận và yêu cầu Chụp lại. Không tạo mẫu giả hoặc ghép mặt khác. Giữ nguyên phân loại màu, AI, ngưỡng quang học và phơi sáng tự động trong lúc mở camera.
+- Tự chụp vẫn chỉ kích hoạt khi đủ bộ đệm, lưới và tâm khớp, ánh sáng tốt và ổn định. Không còn vòng HDR lấy mẫu sau nút Chụp; điều chỉnh phơi sáng trước chụp được giữ nguyên. Bảo vệ dữ liệu ảnh đã chụp khỏi callback AE hoàn thành muộn.
 
 ## V3.2.10 — Reliable Shutter
 

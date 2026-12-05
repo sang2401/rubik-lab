@@ -121,3 +121,8 @@ Actual pinned model metadata was inspected (7 classes, `[1,11,8400]`). `node tes
 ## V3.2.10 — Reliable Shutter
 
 - `node tests/shutter-ready.cjs`: bóng đổ cùng màu, màu trộn/cháy sáng, bộ đệm khung hình chậm. Kiểm tra thêm luồng nút Chụp bằng mock. Chưa đo trên iPhone.
+
+
+## V3.2.11 — Instant Capture
+
+- `node tests/instant-capture.cjs`: một mẫu, bộ đệm thiếu/đủ, không nhân bản mẫu, đổi mặt, cảnh báo quang học, ô cháy sáng/tối không dùng lại màu cũ. Kiểm thử thêm luồng Chụp/Xác nhận và hồi quy. Chưa kiểm thử camera iPhone thật.
